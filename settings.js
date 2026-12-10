@@ -1,3 +1,4 @@
+
 /* Multi Bundle - Settings tab (deploy + domains). Saved per project on this device. */
 (function(){
 'use strict';
@@ -32,7 +33,32 @@ function load(){
   if(!Array.isArray(s.domains))s.domains=[];
   return s;
 }
-function save(s){try{localStorage.setItem(key(),JSON.stringify(s))}catch(e){}}
+function save(s){s.t=Date.now();try{localStorage.setItem(key(),JSON.stringify(s))}catch(e){}mirror(s)}
+function mirror(s){
+  var id=(typeof currentProjectId!=='undefined')?currentProjectId:null;
+  if(!id||typeof dbGetAll!=='function'||typeof dbSetAll!=='function')return;
+  dbGetAll().then(function(all){
+    var p=all.find(function(x){return x.id===id});if(!p)return;
+    var j=s?JSON.stringify(s):'null';
+    if(JSON.stringify(p.deploy||null)===j)return;
+    p.deploy=s?JSON.parse(j):null;
+    return dbSetAll(all);
+  }).catch(function(){});
+}
+function hydrate(){
+  var id=(typeof currentProjectId!=='undefined')?currentProjectId:null;
+  if(!id||typeof dbGetAll!=='function')return;
+  dbGetAll().then(function(all){
+    var p=all.find(function(x){return x.id===id});if(!p)return;
+    var raw=null;try{raw=localStorage.getItem(key())}catch(e){}
+    if(!p.deploy){if(raw){try{mirror(JSON.parse(raw))}catch(e){}}return}
+    var lt=0;try{var lo=JSON.parse(raw||'null');lt=(lo&&lo.t)||0}catch(e){}
+    if(raw&&(p.deploy.t||0)<=lt)return;
+    try{localStorage.setItem(key(),JSON.stringify(p.deploy))}catch(e){}
+    renderHome();
+    var sp=$('settingsPage');if(sp&&!sp.hidden)render();
+  }).catch(function(){});
+}
 function fullUrl(u){u=(u||'').trim();if(!u)return '';return /^https?:\/\//i.test(u)?u:'https://'+u}
 function go(u){if(u)window.open(u,'_blank','noopener')}
 function isRepo(r){return /^[\w.-]+\/[\w.-]+$/.test(r||'')}
@@ -189,7 +215,7 @@ function bind(s){
   $('stReset').onclick=function(){
     askConfirm('Clear the hosting details and domain list for this project?','Reset settings','Reset').then(function(ok){
       if(!ok)return;
-      try{localStorage.removeItem(key())}catch(e){}
+      try{localStorage.removeItem(key())}catch(e){}mirror(null);
       render();toast('Settings reset');
     });
   };
@@ -199,9 +225,13 @@ function injectCss(){
   if($('stStyle'))return;
   var st=document.createElement('style');st.id='stStyle';
   st.textContent=[
-    '#settingsRoot{display:flex;flex-direction:column;gap:12px}',
+    '#settingsRoot{display:flex;flex-direction:column;gap:0}',
+    '#settingsRoot .card,#settingsRoot section{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:16px 0!important;margin:0!important;border-bottom:1px solid var(--line)!important}',
+    '#settingsRoot>:last-child{border-bottom:0!important}',
     '#settingsRoot .st-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}',
     '#settingsRoot .st-head h2{margin:2px 0 0;font-size:17px}',
+    '#homeDomains .st-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}',
+    '#homeDomains .st-head h2{margin:2px 0 0;font-size:17px}',
     '.st-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}',
     '.st-chip{padding:8px 13px;border-radius:999px;border:1px solid #303139;background:#1a1b20;color:#cfd0d8;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .14s ease,background .14s ease}',
     '.st-chip.on{background:#2f3a52;color:#cfe0ff;border-color:#3c4a68}',
@@ -248,6 +278,198 @@ function injectCss(){
   document.head.appendChild(st);
 }
 
+function renderHome(){
+  var page=$('homePage');if(!page)return;
+  var card=$('homeDomains');
+  if(!card){card=document.createElement('section');card.className='card';card.id='homeDomains';page.appendChild(card)}
+  var s=load(),P=PROVIDERS[s.provider]||PROVIDERS.vercel;
+  var doms=s.domains.length?s.domains.map(domRow).join(''):'<div class="st-empty">No domains yet. Add your first one above.</div>';
+  card.innerHTML='<div class="st-head"><div><label class="eyebrow">DOMAINS</label><h2>Custom domains</h2></div><span class="pill">'+s.domains.length+'</span></div>'+
+    '<div class="st-add"><input id="hdIn" placeholder="example.com" autocomplete="off" autocapitalize="off"><button class="btn primary" id="hdAdd">Add</button></div>'+
+    '<div id="hdList">'+doms+'</div>'+
+    (s.domains.length>1?'<div class="st-actions"><button class="st-mini" id="hdAll">Check all domains</button></div>':'')+
+    '<div class="st-dns"><b>Connect a domain.</b> Use an A record for the main domain (example.com) and a CNAME record for www. '+esc(P.dns)+' Copy the exact values from there, because they can differ for each project.'+
+    '<div class="st-actions"><button class="st-mini" id="hdDns">Open '+esc(P.name)+'</button></div></div>';
+
+  function add(){
+    var d=cleanDomain($('hdIn').value);
+    if(!/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(d)){toast('Enter a domain like example.com','error');return}
+    if(s.domains.some(function(x){return x.d===d})){toast('That domain is already in the list','error');return}
+    s.domains.push({d:d,primary:!s.domains.length});
+    if(!s.url)s.url='https://'+d;
+    save(s);renderHome();toast('Added '+d,'success');
+  }
+  $('hdAdd').onclick=add;
+  $('hdIn').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();add()}});
+  $('hdDns').onclick=function(){go(dashUrl(s))};
+  $('hdList').onclick=function(e){
+    var b=e.target.closest('button[data-a]');if(!b)return;
+    var row=b.closest('.st-dom');var i=parseInt(row.dataset.i,10);var d=s.domains[i];if(!d)return;
+    var a=b.dataset.a;
+    if(a==='open')go('https://'+d.d);
+    else if(a==='copy')copyText(d.d);
+    else if(a==='check'){checkDomain(d.d,row.querySelector('.st-dot')).then(function(ok){toast(ok?d.d+' is reachable':d.d+' is not reachable yet',ok?'success':'error')})}
+    else if(a==='primary'){s.domains.forEach(function(x){x.primary=false});d.primary=true;s.url='https://'+d.d;save(s);renderHome()}
+    else if(a==='del'){
+      askConfirm('Remove '+d.d+' from this list?','Remove domain','Remove').then(function(ok){
+        if(!ok)return;
+        s.domains.splice(i,1);
+        if(s.domains.length&&!s.domains.some(function(x){return x.primary}))s.domains[0].primary=true;
+        save(s);renderHome();
+      });
+    }
+  };
+  var all=$('hdAll');
+  if(all)all.onclick=function(){
+    var rows=Array.prototype.slice.call(card.querySelectorAll('.st-dom'));
+    rows.reduce(function(p,row){
+      return p.then(function(){var d=s.domains[parseInt(row.dataset.i,10)];return d?checkDomain(d.d,row.querySelector('.st-dot')):null});
+    },Promise.resolve()).then(function(){toast('Check finished')});
+  };
+}
+/* ---- Recent card extra rows: Add Domain, Main logs, Recent edits ---- */
+var __rr={k:'',t:0,v:0,n:0};
+function rrAgo(ts){var s=Math.max(1,Math.round((Date.now()-ts)/1000));if(s<60)return s+'s ago';var m=Math.round(s/60);if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+' hr ago';var d=Math.round(h/24);return d+' day'+(d===1?'':'s')+' ago'}
+async function rrCommitTime(repo,branch){
+  var k=repo+'@'+branch;
+  if(__rr.k===k&&Date.now()-__rr.t<300000)return __rr.v||0;
+  __rr.k=k;__rr.t=Date.now();__rr.v=0;
+  try{
+    if(typeof ghFetch!=='function')return 0;
+    var r=await ghFetch('https://api.github.com/repos/'+repo+'/commits?sha='+encodeURIComponent(branch||'main')+'&per_page=1');
+    if(r.ok){var l=await r.json();var c=l[0]&&l[0].commit;var d=c&&((c.committer&&c.committer.date)||(c.author&&c.author.date));if(d)__rr.v=new Date(d).getTime()}
+  }catch(e){}
+  return __rr.v||0;
+}
+function rrHost(id,s,rec,live){
+  var raw=null;try{raw=JSON.parse(localStorage.getItem('mb_deploy_'+id)||'null')}catch(e){}
+  var saved=raw&&raw.provider||'';
+  var vname='';try{vname=localStorage.getItem('mb_vercel_proj_'+id)||''}catch(e){}
+  var hasVj=false;try{hasVj=files.some(function(f){return (f.path||'')==='vercel.json'})}catch(e){}
+  var repo=(rec&&rec.githubRepo)||(isRepo(s.repo)?s.repo:'');
+  var urls=(live||'')+' '+(s.url||'');
+  if(vname||saved==='vercel'||hasVj||/vercel\.app/i.test(urls)){
+    var prof=null;try{prof=JSON.parse(localStorage.getItem('mb_vercel_prof')||'null')}catch(e){}
+    var nm=vname||s.name||'';
+    var u=(prof&&prof.username&&nm)?'https://vercel.com/'+encodeURIComponent(prof.username)+'/'+encodeURIComponent(nm)+'/logs':'https://vercel.com/dashboard';
+    return {name:'Vercel',url:u};
+  }
+  if(repo||saved==='github'||/github\.io/i.test(urls)){
+    return {name:'GitHub',url:repo?'https://github.com/'+repo+'/actions':'https://github.com'};
+  }
+  if(saved&&PROVIDERS[saved])return {name:PROVIDERS[saved].name,url:PROVIDERS[saved].dash};
+  return {name:'',url:''};
+}
+async function recentRows(){
+  try{recentAnalysis()}catch(e){}var box=$('recentBox4');if(!box){var b3=$('recentBox3');if(b3&&b3.parentNode){box=document.createElement('div');box.id='recentBox4';box.className='rc-part';box.hidden=true;b3.parentNode.insertBefore(box,b3.nextSibling)}}if(!box)return;
+  var id=null,has=false;
+  try{id=(typeof currentProjectId!=='undefined')?currentProjectId:null;has=!!(id&&files&&files.length)}catch(e){}
+  if(!has){var __ak2='';try{__ak2=localStorage.getItem('mb_active_project')||''}catch(e){}if(__ak2&&box.firstChild&&!box.hidden)return;box.hidden=true;box.textContent='';recentAnalysis();return}
+recentAnalysis();
+  var tk=++__rr.n;
+  var s=load();
+  var rec=null;try{rec=(await dbGetAll()).find(function(p){return p.id===id})}catch(e){}
+  var a=$('homeLive');var live=(a&&!a.hidden&&a.href)?a.href:'';
+  var host=rrHost(id,s,rec,live);
+  var t=0;try{t=parseInt(localStorage.getItem('mb_lastdeploy_'+id)||'0',10)||0}catch(e){}
+  if(!t&&rec&&rec.githubRepo)t=await rrCommitTime(rec.githubRepo,rec.githubBranch||'main');
+  if(tk!==__rr.n)return;
+  var prim=s.domains.filter(function(x){return x.primary})[0];
+  var domSub=s.domains.length?(prim?prim.d:s.domains[0].d)+(s.domains.length>1?' +'+(s.domains.length-1):''):'No domain yet';
+  var plus='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+  var ext='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
+  function row(rid,label,sub,right){return '<button type="button" class="rr-row" id="'+rid+'"><span class="rr-l"><b>'+label+'</b><small>'+esc(sub)+'</small></span><span class="rr-r">'+right+'</span></button>'}
+  box.innerHTML=
+    row('rrDom','Add Domain',domSub,plus)+
+    row('rrLogs','Main logs',host.name?host.name+' logs':'Connect Vercel or GitHub',host.name?ext:'')+
+    row('rrEdit','Recent edits',t?'Last deployed':'No deploy yet',t?esc(rrAgo(t)):'');
+  box.hidden=false;
+  $('rrDom').onclick=async function(){
+    var v=(typeof window.showPrompt==='function')?await window.showPrompt('Add domain','',{placeholder:'example.com',message:'Type your domain. Then add the DNS records at your registrar.',confirmText:'Add'}):window.prompt('Domain');
+    if(v==null)return;
+    var d=cleanDomain(v);
+    if(!/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(d)){toast('Enter a domain like example.com','error');return}
+    var s2=load();
+    if(s2.domains.some(function(x){return x.d===d})){toast('That domain is already in the list','error');return}
+    s2.domains.push({d:d,primary:!s2.domains.length});
+    if(!s2.url)s2.url='https://'+d;
+    save(s2);renderHome();recentRows();toast('Added '+d,'success');
+  };
+  $('rrLogs').onclick=function(){if(!host.url){toast('Connect Vercel or GitHub first','error');return}go(host.url)};
+  $('rrEdit').onclick=function(){toast(t?'Last deployed '+new Date(t).toLocaleString():'No deploy yet')};
+  try{localStorage.setItem('mb_rr_snap',JSON.stringify({id:localStorage.getItem('mb_active_project')||'',h:box.innerHTML}))}catch(e){}
+}
+/* ---- Analysis row ---- */
+var __an={sig:'',open:false,res:null};
+function anSize(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB'}
+function anScan(fl){
+  var iss=[],pages=[],heavy=[],bigtxt=[],has={};
+  fl.forEach(function(f){
+    var p=f.path||'',e=(p.split('.').pop()||'').toLowerCase(),sz=f.size||(f.text?f.text.length:0)||0;
+    has[p.toLowerCase()]=1;
+    if(/^(png|jpe?g|gif|webp|avif|bmp)$/.test(e)){if(sz>307200)heavy.push({p:p,s:sz})}
+    else if(/^(js|mjs|css|html|htm|json)$/.test(e)&&sz>512000)bigtxt.push({p:p,s:sz});
+    if((e==='html'||e==='htm')&&typeof f.text==='string')pages.push(f);
+  });
+  var root=pages.find(function(f){return /^index\.html?$/i.test(f.path)})||null;
+  if(pages.length&&!root)iss.push('No index.html in the project root, so the site may not open on its own.');
+  var pg=root||pages[0];
+  if(pg){
+    var t=pg.text,n=pg.path;
+    if(!/<title[^>]*>\s*[^<\s]/i.test(t))iss.push(n+' has no page title.');
+    if(!/<meta[^>]+name=["']viewport["']/i.test(t))iss.push(n+' has no viewport tag, so it may look tiny on phones.');
+    if(!/<meta[^>]+name=["']description["']/i.test(t))iss.push(n+' has no meta description for search results.');
+    if(!/<link[^>]+rel=["'][^"']*icon/i.test(t)&&!has['favicon.ico'])iss.push('No favicon found.');
+  }
+  if(heavy.length){heavy.sort(function(a,b){return b.s-a.s});iss.push(heavy.length+' image'+(heavy.length===1?'':'s')+' over 300 KB (largest: '+heavy[0].p.split('/').pop()+', '+anSize(heavy[0].s)+'). Compress to load faster.')}
+  if(bigtxt.length){bigtxt.sort(function(a,b){return b.s-a.s});iss.push(bigtxt[0].p+' is '+anSize(bigtxt[0].s)+'. Consider splitting it.')}
+  var miss=[];
+  pages.slice(0,60).forEach(function(f){
+    var re=/(?:src|href)=["']([^"'#?][^"']*)["']/gi,m;
+    while((m=re.exec(f.text))){
+      var r=m[1].trim();
+      if(/^(data:|blob:|https?:|\/\/|#|mailto:|tel:|javascript:)/i.test(r)||/[+{}$<\s]/.test(r)||!/\.[a-z0-9]{2,5}(?:[?#].*)?$/i.test(r))continue;
+      var ok=true;try{ok=!!relative(f.path,r)}catch(e){}
+      if(!ok&&miss.indexOf(r)<0)miss.push(r);
+    }
+  });
+  if(miss.length)iss.push(miss.length+' linked file'+(miss.length===1?'':'s')+' not found in the project: '+miss.slice(0,3).join(', ')+(miss.length>3?'\u2026':'')+'.');
+  return {issues:iss};
+}
+function anPaint(box,fl,total){
+  var r=__an.res;
+  var sub=fl.length?fl.length+' files \u00b7 '+anSize(total):'Open a project to scan it';
+  var right=!fl.length?'':(r?(r.issues.length?r.issues.length+' to fix':'All good'):'Scan');
+  var chev='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .2s;transform:rotate('+(__an.open?90:0)+'deg)"><polyline points="9 18 15 12 9 6"/></svg>';
+  var list='';
+  if(r&&__an.open){
+    list='<div class="an-list">'+(r.issues.length?r.issues.map(function(x){return '<div class="an-it"><i style="color:#ff8a93">!</i><span>'+esc(x)+'</span></div>'}).join(''):'<div class="an-it"><i style="color:#5ed69a">\u2713</i><span>Nothing to fix. The basics look good.</span></div>')+'</div>';
+  }
+  box.innerHTML='<button type="button" class="rr-row an-compact" id="anRow" title="'+esc(sub)+'"><span class="rr-l"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><b>Analysis</b></span><span class="rr-r">'+right+(fl.length?chev:'')+'</span></button>'+list;
+  if(fl.length&&!__an.open){try{localStorage.setItem('mb_an_snap',JSON.stringify({id:localStorage.getItem('mb_active_project')||'',h:box.innerHTML}))}catch(e){}}
+  $('anRow').onclick=function(){
+    if(!fl.length){toast('Open a project first');return}
+    if(!__an.res)__an.res=anScan(fl);
+    __an.open=!__an.open;
+    anPaint(box,fl,total);
+  };
+}
+function recentAnalysis(){
+  var box=$('recentBox3');if(!box)return;
+  var fl=[],id='';
+  try{fl=files||[];id=(typeof currentProjectId!=='undefined'&&currentProjectId)||''}catch(e){}
+  var total=0;fl.forEach(function(f){total+=f.size||(f.text?f.text.length:0)||0});
+  var sig=id+'|'+fl.length+'|'+total;
+  if(!fl.length){var __ak3='';try{__ak3=localStorage.getItem('mb_active_project')||''}catch(e){}if(__ak3&&box.querySelector('.rr-row'))return}
+  if(__an.sig===sig&&box.querySelector('.rr-row'))return;
+  __an.sig=sig;__an.open=false;__an.res=null;
+  anPaint(box,fl,total);
+}
+window.mbRecentRows=recentRows;
+/* nav loading bar lives in loadbar.js */
+(function(){var st=document.createElement('style');st.textContent='.mbRp{position:fixed;overflow:hidden;pointer-events:none;z-index:2147482000;transition:opacity .14s ease-out}.mbRp.out{opacity:0}.mbRp i{position:absolute;left:0;top:0;will-change:transform}.mbRp b{display:block;width:100%;height:100%;border-radius:50%;background:rgba(79,140,255,.33);transform:scale(0);transition:transform .12s cubic-bezier(.1,.7,.3,1)}';document.head.appendChild(st);var cur=null;function move(q,e){q.i.style.transform='translate3d('+(e.clientX-q.r.left-q.rad)+'px,'+(e.clientY-q.r.top-q.rad)+'px,0)'}function begin(el,e){var r=el.getBoundingClientRect();if(r.height>140||r.width<8)return null;var w=document.createElement('div');w.className='mbRp';w.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;border-radius:'+getComputedStyle(el).borderRadius;var rad=Math.sqrt(r.width*r.width+r.height*r.height),i=document.createElement('i'),b=document.createElement('b');i.style.width=i.style.height=(rad*2)+'px';i.appendChild(b);w.appendChild(i);document.body.appendChild(w);var q={w:w,i:i,b:b,r:r,rad:rad,x:e.clientX,y:e.clientY};move(q,e);void b.offsetWidth;b.style.transform='scale(1)';return q}function kill(){var q=cur;cur=null;if(q)q.w.remove()}function finish(){var q=cur;cur=null;if(!q)return;q.w.classList.add('out');setTimeout(function(){q.w.remove()},170)}var p=null;document.addEventListener('pointerdown',function(e){kill();p=null;if(e.isPrimary===false)return;var el=e.target.closest&&e.target.closest('button,a[data-tab],.bottom span,.pill,.pc-btn,.rr-row,[role=button]');if(!el||el.disabled||el.closest('textarea,input'))return;p={el:el,x:e.clientX,y:e.clientY,t:Date.now()}},true);document.addEventListener('pointermove',function(e){if(p&&(Math.abs(e.clientX-p.x)>6||Math.abs(e.clientY-p.y)>6))p=null},true);document.addEventListener('pointerup',function(){var q=p;p=null;if(q&&Date.now()-q.t<300){cur=begin(q.el,{clientX:q.x,clientY:q.y});if(cur)setTimeout(finish,120)}},true);document.addEventListener('pointercancel',function(){p=null;kill()},true);document.addEventListener('scroll',function(){p=null;kill()},true)})();
+renderHome();recentRows();setTimeout(function(){renderHome();hydrate();recentRows()},1200);setInterval(recentRows,60000);
+
 injectCss();
 
 var origShow=window.showTab;
@@ -255,12 +477,15 @@ window.showTab=function(name){
   if(typeof origShow==='function')origShow(name);
   var sp=$('settingsPage');if(sp)sp.hidden=(name!=='settings');
   if(name==='settings')render();
+  if(name==='home')renderHome();
+  if(name==='home'||name==='settings')hydrate();
 };
 document.addEventListener('click',function(e){
-  var el=e.target.closest&&e.target.closest('[data-tab]');if(!el)return;
+        var el=e.target.closest&&e.target.closest('[data-tab]');if(!el)return;if(!el.__mbGo&&el.matches('.bottom [data-tab],.drawer-nav a'))return; if (!el.__mbGo && el.matches('.bottom [data-tab],.drawer-nav a')) return;
   var name=el.dataset.tab;var sp=$('settingsPage');if(!sp)return;
   if(name==='settings')window.showTab('settings');else sp.hidden=true;
 },true);
 
 try{var nav=JSON.parse(localStorage.getItem('mb_nav')||'null');if(nav&&nav.tab==='settings')window.showTab('settings')}catch(e){}
 })();
+

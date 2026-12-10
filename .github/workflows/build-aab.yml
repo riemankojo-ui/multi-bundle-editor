@@ -1,3 +1,4 @@
+
 name: Build AAB
 on:
   workflow_dispatch:
@@ -145,3 +146,4 @@ jobs:
         run: |
           OUT="$RUNNER_TEMP/out"
           gh release create "aab-${{ github.run_number }}" "$OUT/app.aab" "$OUT/assetlinks.json" "$OUT/readme.html" --title "AAB build ${{ github.run_number }}" --notes "$APP_NAME $VERSION" --target "$GITHUB_SHA"
+

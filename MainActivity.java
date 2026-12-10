@@ -1,3 +1,4 @@
+
 package com.multibundle.editor;
 
 import android.content.pm.PackageManager;
@@ -32,3 +33,4 @@ public class MainActivity extends BridgeActivity {
         }
     }
 }
+

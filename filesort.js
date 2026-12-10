@@ -1,3 +1,4 @@
+
 /* Multi Bundle - File picker menu (3 lines button).
    Adds a menu to the file picker: sort (Folders / Newest / A-Z / Z-A), show total files in folders,
    file font size, file icon size, and hide folders with no match while searching.
@@ -98,14 +99,15 @@
       '#mbFileSheet .mbfp-selbar .mbfp-ib:active{background:#2a2c34!important}' +
       '#mbFileSheet .mbfp-selbar .mbfp-ib.del{color:#a9abb5!important}' +
       '#mbFileSheet .mbfp-selbar .mbfp-cnt2{flex:1;text-align:center;font-size:14px;font-weight:800;color:#f5d76e}' +
-      '#mbFileSheet .mbfp-ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #4a4c56;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800}' +
+      '#mbFileSheet .mbfp-ck{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid #4a4c56;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800}' +
       '#mbFileSheet .mbfp-ck.on{background:transparent;border-color:#a9abb5;color:#e6e6e8}' +
       '#mbFileSheet .mbfp-selbar .mbfp-ib.del{order:1}' +
-      '#mbFileSheet .mbfp-selbar .mbfp-ib.hd{order:2}';
+      '#mbFileSheet .mbfp-selbar .mbfp-ib.hd{order:2}' +
+      '#mbFileSheet .mbfp-selbar .mbfp-ib.pv{order:3}';
     document.head.appendChild(st);
 
     /* ---------- icons ---------- */
-    function icFolder(z) { return '<svg viewBox="0 0 24 24" width="' + z + '" height="' + z + '" fill="none" stroke="#a2a3ad" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'; }
+    function icFolder(z) { return '<svg viewBox="0 0 24 24" width="' + z + '" height="' + z + '" fill="#c4c1ba" stroke="#c4c1ba" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'; }
     function icFile(z) { return '<svg viewBox="0 0 24 24" width="' + z + '" height="' + z + '" fill="none" stroke="#a2a3ad" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg>'; }
     function icBack(z) { return '<svg viewBox="0 0 24 24" width="' + z + '" height="' + z + '" fill="none" stroke="#a2a3ad" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><polyline points="15 18 9 12 15 6"/></svg>'; }
     var IC_MENU = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>';
@@ -234,6 +236,11 @@
         ? '<svg ' + S1 + '><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'
         : '<svg ' + S1 + '><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>', allH ? 'Unhide' : 'Hide', 'hd', doHide));
       d.appendChild(icBtn('<svg ' + S1 + '><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>', 'Delete', 'del', doDel));
+      var pvB = icBtn('', 'Private', 'pv', function () {
+        if (window.__mbPrivToggle) window.__mbPrivToggle(selFilePaths(), exitSel); else sToast('Private is not ready', 'error');
+      });
+      if (window.__mbPrivSync) window.__mbPrivSync(pvB, ps);
+      d.appendChild(pvB);
       return d;
     }
     function render() {
@@ -398,3 +405,4 @@ var r = mkRow(fchk + icFolder(S.icon) + '<span class="mbfp-name"></span>' + (S.c
     if (bd.classList.contains('open')) schedule();
   } catch (e) { /* do nothing: the normal picker keeps working */ }
 })();
+

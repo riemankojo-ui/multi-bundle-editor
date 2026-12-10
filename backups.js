@@ -1,3 +1,4 @@
+
 /* Multi Bundle - Backups tab: small project cards, pick files, save them as one ZIP or as separate raw files. */
 (function () {
   'use strict';
@@ -193,8 +194,33 @@ actionCard +
   try { var sv = JSON.parse(localStorage.getItem('mb_drive_tok') || 'null'); if (sv && sv.t && Date.now() < sv.e) { driveTok = sv.t; driveTokExp = sv.e; } } catch (e) {}
   function driveSave() { try { if (driveTok) localStorage.setItem('mb_drive_tok', JSON.stringify({ t: driveTok, e: driveTokExp })); else localStorage.removeItem('mb_drive_tok'); } catch (e) {} }
   async function getDriveToken() { var t = await getDriveToken0(); driveSave(); return t; }
+  async function driveApi(action) {
+    var cu = firebase.auth().currentUser || await new Promise(function (res) { var un = firebase.auth().onAuthStateChanged(function (u) { un(); res(u); }); });
+    if (!cu) return null;
+    var t = await cu.getIdToken();
+    var r = await fetch('/api/drive?action=' + action, { method: 'POST', headers: { Authorization: 'Bearer ' + t } });
+    var j = null; try { j = await r.json(); } catch (e) {}
+    return { ok: r.ok, j: j || {} };
+  }
+  async function driveServerToken() {
+    try {
+      var r = await driveApi('token');
+      if (r && r.ok && r.j.token) {
+        driveTok = r.j.token; driveTokExp = Date.now() + Math.max(60, (r.j.expires || 3600) - 120) * 1000; driveSave();
+        try { localStorage.setItem('mb_drive_connected', 'true'); } catch (e) {}
+        return driveTok;
+      }
+    } catch (e) {}
+    return null;
+  }
+  async function driveServerConnect() {
+    try { var r = await driveApi('url'); if (r && r.ok && r.j.url) { location.href = r.j.url; return true; } } catch (e) {}
+    return false;
+  }
   async function getDriveToken0() {
     if (driveTok && Date.now() < driveTokExp) return driveTok;
+    var srv = await driveServerToken(); if (srv) return srv;
+    if (await driveServerConnect()) return new Promise(function () {});
     var auth = firebase.auth(), cu = auth.currentUser;
     var provider = new firebase.auth.GoogleAuthProvider();
     provider.addScope('https://www.googleapis.com/auth/drive.file');
@@ -731,9 +757,17 @@ if(btn.dataset.dir && !state.selecting){
     if (state.pid && currentProject()) openProject(state.pid); else showList();
   }
 
+  function skelHtml() {
+    var n = 0; try { n = parseInt(localStorage.getItem('mb_pcount') || '0', 10) || 0; } catch (e) {}
+    if (n < 1) return '';
+    n = Math.min(n, 12);
+    var row = '<div class="bks-r"><i class="bks-ic"></i><div class="bks-c"><i class="bks-a"></i><i class="bks-b"></i></div><i class="bks-ch"></i></div>';
+    var css = '.bks{display:flex;flex-direction:column;background:#101115;border:1px solid #25262c;border-top:0;border-radius:0 0 16px 16px;overflow:hidden;margin:0 0 16px 0}.bks-r{display:flex;align-items:center;gap:12px;padding:16px 14px;border-bottom:1px solid #25262c}.bks-r:last-child{border-bottom:0}.bks i{display:block;position:relative;overflow:hidden;background:#1b1c22;border-radius:8px}.bks i::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);animation:bksx 1.4s ease-in-out infinite}.bks-r:nth-child(2) i::after{animation-delay:.12s}.bks-r:nth-child(3) i::after{animation-delay:.24s}.bks-r:nth-child(4) i::after{animation-delay:.36s}@keyframes bksx{to{transform:translateX(100%)}}.bks-ic{width:42px;height:42px;border-radius:12px!important;flex:none}.bks-c{flex:1;min-width:0}.bks-a{height:13px;width:50%}.bks-r:nth-child(3n+1) .bks-a{width:62%}.bks-r:nth-child(3n+2) .bks-a{width:40%}.bks-b{height:10px;width:26%;margin-top:9px}.bks-ch{width:10px;height:14px;flex:none}';
+    return '<style>' + css + '</style><div class="bks">' + new Array(n + 1).join(row) + '</div>';
+  }
   function build() {
   var page = $('backupsPage'); if (!page) return false;
-  page.innerHTML = '<div class="bk-topbar"><span class="bk-topbar-title">Backups</span><div class="bk-topbar-tools"><div class="bk-search-wrap"><input class="bk-search" id="bkSearch" type="search" name="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore style="-webkit-appearance:none;" placeholder="Search projects\u2026"><button class="bk-search-clear" id="bkSearchClear" style="display:none">\u00d7</button></div></div></div><div id="bkBody"></div>';
+  page.innerHTML = '<div class="bk-topbar"><span class="bk-topbar-title">Backups</span><div class="bk-topbar-tools"><div class="bk-search-wrap"><input class="bk-search" id="bkSearch" type="search" name="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore style="-webkit-appearance:none;" placeholder="Search projects\u2026"><button class="bk-search-clear" id="bkSearchClear" style="display:none">\u00d7</button></div></div></div><div id="bkBody">' + skelHtml() + '</div>';
   return true;
 }
 
@@ -829,6 +863,7 @@ if(btn.dataset.dir && !state.selecting){
   function dvPage() { return document.getElementById('drivePage'); }
 
   async function dvCall(path, method, body) {
+    if (!dvHasToken()) await driveServerToken();
     if (!dvHasToken()) { var a1 = new Error('Connect Google Drive again'); a1.dvAuth = true; throw a1; }
     var r = await fetch(path, {
       method: method || 'GET',
@@ -865,7 +900,7 @@ if(btn.dataset.dir && !state.selecting){
     try { toast('Connecting to Google Drive\u2026'); await getDriveToken(); await dvLoad(); } catch (e) { dvErr(e); }
   }
 
-  function dvOpen() { if (dvHasToken()) dvLoad(); else dvRender(); }
+  function dvOpen() { if (dvHasToken()) return dvLoad(); driveServerToken().then(function (t) { if (t) dvLoad(); else dvRender(); }); }
 
   function dvIcon(f) {
     var n = String(f.name || '').toLowerCase(), m = f.mimeType || '';
@@ -913,7 +948,7 @@ if(btn.dataset.dir && !state.selecting){
         '<button class="dv-more" data-i="' + i + '" data-a="menu" aria-label="Options">\u22EE</button></div>';
     }).join('') || '<div class="dv-empty">Nothing here yet. Upload with the Google Drive button in Files.</div>';
     pg.innerHTML = head + '<section class="card"><div class="dv-bar">' + crumbs + '</div>' +
-      '<div class="dv-tools"><button class="btn secondary" id="dvNew">New folder</button><button class="btn secondary" id="dvRefresh">Refresh</button></div>' +
+      '<div class="dv-tools"><button class="dv-new" id="dvNew" aria-label="New folder" title="New folder"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></svg></button></div>' +
       '<div class="dv-list">' + rows + '</div></section>';
   }
 
@@ -1017,12 +1052,13 @@ if(btn.dataset.dir && !state.selecting){
       '.dv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:10px}',
       '.dv-crumb{background:none;border:0;color:var(--text);font-weight:700;font-size:13px;padding:4px 2px;cursor:pointer;font-family:inherit}',
       '.dv-sep{color:var(--muted)}',
-      '.dv-tools{display:flex;gap:8px;margin-bottom:10px}',
-      '.dv-tools .btn{flex:1}',
+      '.dv-tools{display:flex;margin-bottom:6px}',
+      '.dv-new{background:none;border:0;color:rgba(255,255,255,.85);padding:6px 4px;cursor:pointer;display:flex;align-items:center}',
+      '.dv-new:active{opacity:.6}',
       '.dv-list{display:flex;flex-direction:column;gap:6px}',
       '.dv-row{display:flex;align-items:center;background:#17181c;border:1px solid #25262c;border-radius:12px}',
       '.dv-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--text);text-align:left;padding:10px 11px;cursor:pointer;font-family:inherit}',
-      '.dv-ic{flex:none;width:44px;height:44px;border-radius:12px;background:#202126;display:flex;align-items:center;justify-content:center}',
+      '.dv-ic{flex:none;width:44px;height:44px;border-radius:12px;background:transparent;display:flex;align-items:center;justify-content:center}',
       '.dv-nm{display:flex;flex-direction:column;min-width:0}',
       '.dv-nm b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.dv-nm i{font-size:11px;color:var(--muted);font-style:normal}',
@@ -1037,6 +1073,7 @@ if(btn.dataset.dir && !state.selecting){
     document.head.appendChild(st);
   }
   dvBuild();
+  try { var dq = new URLSearchParams(location.search).get('drive'); if (dq) { history.replaceState(null, '', location.pathname); setTimeout(function () { if (dq === 'connected') { toast('Google Drive connected', 'success'); if (window.showTab) window.showTab('drive'); } else toast('Google Drive connection failed', 'error'); }, 1200); } } catch (e) {}
 
   function dvAddProjBtn() {
     var inp = document.getElementById('zipInput');
@@ -1066,3 +1103,5 @@ if(btn.dataset.dir && !state.selecting){
 
   window.__bk = { uniqueNames: uniqueNames, fmtSize: fmtSize, safeName: safeName, listHtml: listHtml, detailHtml: detailHtml, makeZip: makeZip, _state: state };
 })();
+
+

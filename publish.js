@@ -1,3 +1,4 @@
+
 /* Multi Bundle - Publish to GitHub (one commit via the Git Data API). */
 (function(){
 'use strict';
@@ -118,7 +119,7 @@ async function pushRows(scan,rows,msg,onProgress){
   var tree=await gh('POST','/repos/'+scan.repo+'/git/trees',{base_tree:scan.treeSha,tree:entries});
   var commit=await gh('POST','/repos/'+scan.repo+'/git/commits',{message:msg,tree:tree.sha,parents:[scan.headSha]});
   await gh('PATCH','/repos/'+scan.repo+'/git/refs/heads/'+brPath(scan.branch),{sha:commit.sha,force:false});
-  return {sha:commit.sha,count:sel.length};
+  try{localStorage.setItem('mb_lastdeploy_'+pid(),String(Date.now()))}catch(e0){}return {sha:commit.sha,count:sel.length};
 }
 async function saveRecord(scan,rows){
   var list=await dbGetAll();var p=list.find(function(x){return x.id===pid()});if(!p)return;
@@ -140,16 +141,52 @@ function setStatus(t){var n=$('pbStatus');if(n)n.textContent=t||'';try{var m=/(\
 function closeSheet(){var b=$('pbBack');if(b)b.remove();S.busy=false;S.armed=false;clearTimeout(S.armT)}
 function updateGo(){updateRestore();
   var n=S.rows.filter(function(r){return r.on}).length;var g=$('pbGo');if(!g)return;
-  g.disabled=!n||S.busy||!S.scan;g.textContent=n?('Publish '+n+' file'+(n===1?'':'s')):'Publish';
+  g.disabled=!n||S.busy||!S.scan;g.textContent='Commit Changes';
+}
+function __pbLint(path,text){
+  try{
+    if(typeof text!=='string'||text.length>800000)return null;
+    var ext=(String(path).split('.').pop()||'').toLowerCase();
+    var why=function(e){return String((e&&e.message)||e).slice(0,70)};
+    if(/^={10,}\s*\n(FILE|PATH):/m.test(text))return {l:2,w:'Raw export text, not a real file'};
+    if(ext==='json'||ext==='webmanifest'){try{JSON.parse(text)}catch(e){return {l:1,w:'Broken JSON: '+why(e)}}return null}
+    if(ext==='js'||ext==='mjs'||ext==='cjs'){
+      if(/^\s*(import|export)\s/m.test(text))return null;
+      try{new Function(text)}catch(e){return {l:1,w:'Code error: '+why(e)}}
+      return null;
+    }
+    if(ext==='css'){
+      var c=text.replace(/\/\*[\s\S]*?\*\//g,'').replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,'');
+      var o=(c.match(/\{/g)||[]).length,cl=(c.match(/\}/g)||[]).length;
+      if(o!==cl)return {l:1,w:'CSS has a missing { or }'};
+      return null;
+    }
+    if(ext==='html'||ext==='htm'){
+      var a=(text.match(/<!--/g)||[]).length,b=(text.match(/-->/g)||[]).length;
+      if(a>b)return {l:1,w:'A comment is never closed'};
+      var d=new DOMParser().parseFromString(text,'text/html');
+      var bd=d.body;
+      if(bd){
+        [].forEach.call(bd.querySelectorAll('script,style,noscript,template,textarea,pre,code,svg'),function(n){n.remove()});
+        var t=bd.textContent||'';
+        var m=t.match(/function\s*\(|=>|document\.(?:getElementById|querySelector)|window\.|addEventListener|\b(?:const|let|var)\s+\w+\s*=|<\/?(?:script|style|div|span)\b/g);
+        if(m&&m.length>=2)return {l:2,w:'Code would show as text on the page'};
+      }
+      var so=(text.match(/<script\b/gi)||[]).length,sc=(text.match(/<\/script>/gi)||[]).length;
+      if(so!==sc)return {l:1,w:'A <script> tag is not closed properly'};
+      return null;
+    }
+    return null;
+  }catch(e){return null}
 }
 function renderRows(){
   var box=$('pbList');if(!box)return;
   box.innerHTML=S.rows.map(function(r,i){
     var tag=r.isDel?(r.conflict?'<span class="pb-tag warn">Changed on GitHub</span>':'<span class="pb-tag del">Delete</span>'):(r.conflict?'<span class="pb-tag warn">Also changed on GitHub</span>':(r.isNew?'<span class="pb-tag new">New</span>':'<span class="pb-tag mod">Changed</span>'));
-    return '<label class="pb-row"><input type="checkbox" data-i="'+i+'"'+(r.on?' checked':'')+'><span class="pb-path">'+esc(r.path)+'</span>'+tag+'</label>';
+    var __L=(r.isDel||!r.f)?null:(r._lint!==undefined?r._lint:(r._lint=__pbLint(r.path,r.f.text)));return '<label class="pb-row"><input type="checkbox" class="pb-s'+(__L?__L.l:0)+'" data-i="'+i+'"'+(r.on?' checked':'')+'><span class="pb-path"'+(__L?' data-why="'+esc(__L.w)+'"':'')+'>'+esc(r.path)+'</span>'+tag+'</label>';
   }).join('');
   box.querySelectorAll('input[type=checkbox]').forEach(function(c){
-    c.onchange=function(){S.rows[parseInt(c.dataset.i,10)].on=c.checked;updateGo()};
+    c.onchange=function(){var rw=S.rows[parseInt(c.dataset.i,10)];rw.on=c.checked;try{var k='mb_pb_skip_'+pid(),sk=JSON.parse(localStorage.getItem(k)||'[]').filter(function(x){return x!==rw.path});if(!c.checked)sk.push(rw.path);localStorage.setItem(k,JSON.stringify(sk))}catch(e){}updateGo()};
   });
   updateGo();
 }
@@ -160,10 +197,48 @@ function disarm(reset){
   S.prevNote=null;
 }
 function __restoreMenu(btn){var old=document.getElementById('pbMenu');if(old){old.remove();return}var r=btn.getBoundingClientRect();var ov=document.createElement('div');ov.id='pbMenu';ov.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:10002';var c=document.createElement('div');c.style.cssText='position:absolute;top:'+(r.bottom+8)+'px;right:'+Math.max(8,window.innerWidth-r.right)+'px;min-width:210px;background:#15171c;border:1px solid #2a2c34;border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.5)';var b=document.createElement('button');b.type='button';b.style.cssText='display:block;width:100%;text-align:left;background:none;border:0;padding:12px 10px;color:#fff;font:inherit;cursor:pointer';b.innerHTML='<span style="display:block;font-weight:800;font-size:15px">Restore</span><span style="display:block;font-size:12px;color:#a2a3ad;margin-top:2px">Go back to a GitHub version</span>';b.onclick=function(){ov.remove();restoreFromGitHub()};c.appendChild(b);ov.appendChild(c);ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.appendChild(ov)}
+var __IC_RESTORE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ece9e2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>';
+var __IC_DELETE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ece9e2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>';
+async function __deleteRepoFromMenu(repo){
+  var t=window.getToken?window.getToken():'';
+  if(!t){toast('Connect with GitHub first, then try again','error');return}
+  var typed=typeof window.showPrompt==='function'?await window.showPrompt('Delete repo',"",{message:'This permanently deletes '+repo+' from GitHub, with all its files and history. Type the full repo name to confirm.',icon:'!'}):null;
+  if(typed==null||String(typed).trim().toLowerCase()!==repo.toLowerCase()){toast('Cancelled. Nothing was deleted.');return}
+  var r;
+  try{r=await fetch('https://api.github.com/repos/'+repo,{method:'DELETE',headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}})}
+  catch(e){toast('No connection. Nothing was deleted.','error');return}
+  if(r.status!==204){
+    var msg='';try{msg=(await r.json()).message||''}catch(e){}
+    var hint=(r.status===403||r.status===404)?' GitHub may need the delete permission: sign out in the GitHub tab, then tap Connect with GitHub again and allow it.':'';
+    if(window.showInfo)window.showInfo('GitHub did not delete it','GitHub said: '+(msg||('error '+r.status))+'. Nothing was deleted.'+hint);else toast('GitHub did not delete it','error');
+    return;
+  }
+  try{var lst=await dbGetAll();lst.forEach(function(q){if(q.githubRepo===repo){delete q.githubRepo;delete q.githubBranch;delete q.githubShas;q.source='local'}});await dbSetAll(lst)}catch(e0){}
+  toast('Repo deleted','success');
+  try{closeSheet()}catch(e1){}
+  if(typeof window.renderProjectCards==='function')window.renderProjectCards();
+}
+function __restoreMenu2(btn){
+  var old=document.getElementById('pbMenu');if(old){old.remove();return}
+  var r=btn.getBoundingClientRect();
+  var ov=document.createElement('div');ov.id='pbMenu';ov.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:10002';
+  var c=document.createElement('div');
+  c.style.cssText='position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(280px,calc(100vw - 32px));background:#15171c;border:1px solid #2a2c34;border-radius:0;padding:0;box-shadow:0 8px 24px rgba(0,0,0,.5)';ov.style.background='rgba(0,0,0,.45)';
+  function row(icon,title,sub,color,fn,first){
+    var b=document.createElement('button');b.type='button';
+    b.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:14px 16px;color:'+color+';font:inherit;cursor:pointer'+(first?'':';border-top:1px solid #2a2c34');
+    b.innerHTML='<span style="flex:none;display:block;width:22px;height:22px">'+icon+'</span><span style="min-width:0"><span style="display:block;font-weight:800;font-size:15px">'+title+'</span><span style="display:block;font-size:12px;color:#a2a3ad;margin-top:2px">'+sub+'</span></span>';
+    b.onclick=function(){ov.remove();fn()};c.appendChild(b);
+  }
+  row(__IC_RESTORE,'Restore','Go back to a GitHub version','#ece9e2',function(){restoreFromGitHub()},true);
+  var repo=(S.scan&&S.scan.repo)||'';
+  if(repo)row(__IC_DELETE,'Delete repo','Remove '+esc(repo)+' from GitHub','#ece9e2',function(){__deleteRepoFromMenu(repo)});
+  ov.appendChild(c);ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.appendChild(ov);
+}
 function updateRestore(){
   var b=$('pbRestore');if(!b)return;
   var any=true;
-  b.hidden=!any;b.disabled=!!S.busy;if(!b.__m){b.__m=1;b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>'}b.onclick=function(){__restoreMenu(b)};
+  b.hidden=!any;b.disabled=!!S.busy;if(!b.__m){b.__m=1;b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>'}b.onclick=function(){__restoreMenu2(b)};
   if(!any)disarm(false);
 }
 function ago(ts){var s=Math.max(1,Math.round((Date.now()-ts)/1000));if(s<60)return s+'s ago';var m=Math.round(s/60);if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+' hr ago';var d=Math.round(h/24);return d+' day'+(d===1?'':'s')+' ago'}
@@ -316,7 +391,7 @@ async function __saveVersion(sha,when){
     var scan=S.scan;
     var tree=await gh('GET','/repos/'+scan.repo+'/git/trees/'+sha+'?recursive=1');
     var isText=/\.(html?|css|js|mjs|json|md|txt|svg|xml|webmanifest|ts|tsx|jsx|csv)$/i;
-    var todo=(tree.tree||[]).filter(function(n){return n.type==='blob'&&isText.test(n.path)}).slice(0,200);
+    var todo=(tree.tree||[]).filter(function(n){return n.type==='blob'&&!/\.(png|jpe?g|gif|webp|avif|heic|ico|icns|bmp|tiff?|psd|mp3|wav|ogg|m4a|aac|flac|mp4|mov|avi|mkv|webm|3gp|woff2?|ttf|otf|eot|zip|rar|7z|gz|tgz|tar|bz2|xz|jar|aar|apk|aab|dex|so|class|dll|exe|bin|dat|pdf|keystore|jks|p12|pfx|db|sqlite3?|wasm|pyc|glb)$/i.test(n.path)}).slice(0,200);
     var out=[],idx=0;
     var worker=async function(){
       while(idx<todo.length){
@@ -356,7 +431,7 @@ async function restoreVersion(sha,label,opts){
     var cur={};curFiles().forEach(function(f){cur[f.path]=f});
     var todo=[];
     for(var n of (tree.tree||[])){
-      if(n.type!=='blob'||!isText.test(n.path))continue;
+      if(n.type!=='blob'||/\.(png|jpe?g|gif|webp|avif|heic|ico|icns|bmp|tiff?|psd|mp3|wav|ogg|m4a|aac|flac|mp4|mov|avi|mkv|webm|3gp|woff2?|ttf|otf|eot|zip|rar|7z|gz|tgz|tar|bz2|xz|jar|aar|apk|aab|dex|so|class|dll|exe|bin|dat|pdf|keystore|jks|p12|pfx|db|sqlite3?|wasm|pyc|glb)$/i.test(n.path))continue;
       var f0=cur[n.path],same=false;
       if(f0){var bb=await fileBytes(f0);if(bb&&(await sha1blob(bb))===n.sha)same=true}
       if(!same)todo.push(n);
@@ -477,7 +552,7 @@ async function runScan(){
       if(__q.length&&!S.scan){setNote('Checking GitHub\u2026')}
     }catch(eq){}
     var r=await __pr;
-    S.scan=r.scan;S.rows=r.rows;renderRows();void 0;
+    S.scan=r.scan;S.rows=r.rows;try{var __sk=JSON.parse(localStorage.getItem('mb_pb_skip_'+pid())||'[]');r.rows.forEach(function(x){if(__sk.indexOf(x.path)>-1)x.on=false})}catch(e){}renderRows();void 0;
     if(!r.rows.length){setNote('Everything here is already.','ok')}
     else{
       var warn=r.rows.filter(function(x){return x.conflict}).length;
@@ -539,6 +614,7 @@ async function initLive(){
 async function runPublish(){
   if(S.busy||!S.scan)return;
   var n=S.rows.filter(function(r){return r.on}).length;if(!n)return;
+  if(window.__mbGuardUntil&&Date.now()>window.__mbGuardUntil){window.__mbGuardUntil=0;setNote('Time is up. GitHub is locked for 3 minutes. Close this and try again after that.','bad');return}
   S.busy=true;updateGo();
   var msg=($('pbMsg').value||'').trim()||'Update from Multi Bundle';var __pr0=document.getElementById('pbRing');if(__pr0)__pr0.style.display='none';
   if(window.mbBar)window.mbBar.start();
@@ -556,7 +632,7 @@ async function runPublish(){
       '<button class="pb-go" id="pbDone">Done</button></div>';
     var d=$('pbDone');if(d)d.onclick=closeSheet;
     initLive();
-    toast('Published to GitHub','success');try{if(window.FolderAccess&&FolderAccess.notify)FolderAccess.notify('Published to GitHub',res.count+' file'+(res.count===1?'':'s')+' sent to '+S.scan.repo+' ('+S.scan.branch+')')}catch(_n){}if(window.mbBar&&window.mbBar.refresh)window.mbBar.refresh();
+    toast('Published to GitHub','success');try{if(window.FolderAccess&&FolderAccess.notify)FolderAccess.notify('Published to GitHub',res.count+' file'+(res.count===1?'':'s')+' sent to '+S.scan.repo+' ('+S.scan.branch+')')}catch(_n){}if(window.__mbGuard&&window.__mbGuardUntil){window.__mbGuard('done').catch(function(){});window.__mbGuardUntil=0}if(window.mbBar&&window.mbBar.refresh)window.mbBar.refresh();
     if(window.mbBar)window.mbBar.done();
     /* reload only when Done is tapped */
     S.busy=false;
@@ -575,6 +651,7 @@ function logoBox(p){
 async function openSheet(opts){
   window.__pbOv=(opts&&opts.files)?{pid:opts.pid,files:opts.files}:null;
   if(!pid()||!curFiles().length){toast('Open a project first','error');return}
+  if(window.__mbGuard){try{var __g=await window.__mbGuard('open');window.__mbGuardUntil=(__g&&__g.on&&__g.open)?Date.now()+__g.secondsLeft*1000:0}catch(e){window.__mbGuardUntil=0;if(/locked/i.test((e&&e.message)||'')){toast(e.message,'error');return}}}
   closeSheet();
   var recs=await dbGetAll();var p=recs.find(function(x){return x.id===pid()})||{};
   var st=settingsRepo();
@@ -593,7 +670,7 @@ async function openSheet(opts){
       (dirty?'<div class="pb-note warn">You have unsaved edits in the editor. Tap the save button first so they are included.</div>':'')+
       '<div class="pb-note" id="pbNote"></div><div class="pb-list" id="pbList"></div>'+
       '<div class="pb-f"><label>Commit message</label><input id="pbMsg" value="Update from Multi Bundle" autocomplete="off"></div>'+
-      '<div class="pb-status" id="pbStatus"></div><button class="pb-go" id="pbGo" disabled>Publish</button>'
+      '<div class="pb-status" id="pbStatus"></div><button class="pb-go" id="pbGo" disabled>Commit Changes</button>'
     :
       '<div class="pb-note warn">You are not signed in to GitHub yet. Sign in with your token in the GitHub tab, then come back and tap Publish.</div><button class="pb-go" id="pbToGh">Open GitHub tab</button>')+
     '</div>';
@@ -648,7 +725,7 @@ function injectCss(){
     '.pb-eyebrow{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--red)}',
     '.pb-title{font-size:18px;font-weight:800;margin-top:2px}',
     '.pb-x{background:#20222a;color:#cfd0d8;border:1px solid #303139;border-radius:10px;width:34px;height:34px;font-size:14px;cursor:pointer}',
-    '.pb-rs{display:grid;place-items:center;color:#f5b942;background:#2a2314;border-color:#4a3b17}',
+    '.pb-rs{display:grid;place-items:center;color:#ece9e2;background:#20222a;border-color:#303139}',
 '.pb-rs[hidden]{display:none}',
 '.pb-rs.armed{background:#f5b942;color:#1a1405;border-color:#f5b942}',
 '.pb-rs:disabled{opacity:.4}',
@@ -670,7 +747,14 @@ function injectCss(){
     '.pb-list:empty{display:none}',
     '.pb-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #1f2026;font-size:12px;cursor:pointer}',
     '.pb-row:last-child{border-bottom:0}',
-    '.pb-row input{flex-shrink:0;width:16px;height:16px;accent-color:#ff2d46}',
+    '.pb-row input{-webkit-appearance:none;appearance:none;flex-shrink:0;width:20px;height:20px;margin:0;border-radius:50%;border:2px solid #3ddc84;background:transparent;display:grid;place-items:center;font-size:11px;line-height:1;color:#3ddc84}',
+'.pb-row input:not(:checked){opacity:.5}',
+'.pb-row input:checked::after{content:"\u2713";font-weight:800}',
+'.pb-row input.pb-s1{border-color:#f5b942}',
+'.pb-row input.pb-s1::after{content:"\u26A0\uFE0F";font-size:10px;color:#f5b942}',
+'.pb-row input.pb-s2{border-color:#ff4d5e}',
+'.pb-row input.pb-s2::after{content:"\u26D4";font-size:10px}',
+'.pb-path[data-why]::after{content:attr(data-why);display:block;font-size:10px;font-weight:600;color:#a2a3ad;margin-top:2px}',
     '.pb-path{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}',
     '.pb-tag{flex-shrink:0;font-size:9px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;border-radius:999px;padding:3px 8px}',
     '.pb-tag.new{background:#16331f;color:#3ddc84}.pb-tag.mod{background:#2f3a52;color:#cfe0ff}.pb-tag.warn{background:#3a2d12;color:#f5b942}',
@@ -678,8 +762,9 @@ function injectCss(){
 '.pb-status{font-size:12px;color:#cfe0ff;min-height:16px;margin-top:10px}',
     '.pb-go{display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;background:var(--red);color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;transition:transform .14s ease,opacity .14s ease}',
     '.pb-go:disabled{opacity:.4;cursor:not-allowed}',
+    '#pbGo{width:auto;margin:10px auto 0;padding:13px 36px;border-radius:999px!important;background:#28a864;border-radius:999px}',
     '.pb-done{text-align:center;padding:10px 0}',
-    '.pb-done .pb-go{width:auto;margin:14px auto 0;padding:14px 48px;background:transparent;border:0;border-radius:0;color:#e6e6e8;font-size:26px;font-weight:800;letter-spacing:.5px}',
+    '.pb-done .pb-go{display:block;width:fit-content;margin:14px auto 0;padding:4px 12px;background:transparent;border:1px solid #3a3b44;border-radius:0;color:#e6e6e8;font-size:26px;font-weight:800;letter-spacing:.5px;line-height:1.15}',
     '.pb-check{width:48px;height:48px;border-radius:50%;background:#16331f;color:#3ddc84;display:grid;place-items:center;font-size:24px;margin:0 auto 10px}',
     '.pb-link{display:inline-block;margin:12px 0 4px;color:#cfe0ff;font-size:13px;font-weight:700;text-decoration:none}',
     '.pb-live{margin-top:14px;padding-top:12px;border-top:1px solid #25262c}',

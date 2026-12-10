@@ -1,7 +1,9 @@
+
 const $=id=>document.getElementById(id);
 
 document.addEventListener('click',function(e){
   const el=e.target.closest('[data-tab]');
+  if(el&&!el.__mbGo&&el.matches('.bottom [data-tab],.drawer-nav a'))return;
   if(!el)return;
   const name=el.dataset.tab;window.scrollTo(0,0);
   if(!name)return;
@@ -23,11 +25,14 @@ document.addEventListener('click',function(e){
 
 let files=[],urls=[],currentPagePath='',urlCache=new Map();
 let currentProjectId=null;
+window.__edLoading=(function(){try{return !!localStorage.getItem('mb_active_project')}catch(e){return false}})();
 let ghToken='';
 try { ghToken = localStorage.getItem('mb_gh_active_token') || ''; } catch(e) {}
 const PROJECT_LIMIT=20;
 
 const textExt=new Set(['html','htm','css','js','mjs','json','txt','md','xml','svg','php','py','sql','yaml','yml','toml','csv','webmanifest','ts','jsx','tsx','sh','bash','ini','env','cfg','conf','log','java','c','cpp','h','cs','go','rs','kt','swift','rb','lua','vue','scss','less','gitignore','nojekyll','htaccess','npmrc','editorconfig','prettierrc','eslintrc']);
+const binExt=new Set(['png','jpg','jpeg','gif','webp','avif','heic','ico','icns','bmp','tif','tiff','psd','mp3','wav','ogg','m4a','aac','flac','mp4','mov','avi','mkv','webm','3gp','woff','woff2','ttf','otf','eot','zip','rar','7z','gz','tgz','tar','bz2','xz','jar','aar','apk','aab','dex','so','class','dll','exe','bin','dat','pdf','keystore','jks','p12','pfx','db','sqlite','sqlite3','wasm','pyc','glb']);
+textExt.has=function(e){return !binExt.has(e)};
 const ext=p=>(p.split('.').pop()||'').toLowerCase();
 const base=p=>p.split('/').pop();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -43,6 +48,63 @@ function showToast(msg,type){
   setTimeout(function(){t.style.transition='opacity .2s,transform .2s';t.style.opacity='0';t.style.transform='translateY(-10px)';setTimeout(function(){t.remove()},220)},2400);
 }
 window.showToast=showToast;
+
+/* ===== Ask ChatLot card (home page) ===== */
+(function(){
+  function init(){
+    var home=document.getElementById('homePage');
+    if(false&&!window.openChatLot&&!document.getElementById('clxLoader')){var ls=document.createElement('script');ls.id='clxLoader';ls.src='chatlot-ui.js?v='+Date.now();document.head.appendChild(ls);}
+    if(!home||document.getElementById('chatlotCard'))return;
+    var card=document.createElement('div');
+    card.className='chatlot-divider';
+    card.id='chatlotCard';
+    card.setAttribute('role','button');
+    card.setAttribute('tabindex','0');
+    card.innerHTML=
+      '<div class="cl-icon">🧠</div>'+
+      '<div class="cl-text">'+
+        '<div class="cl-title">Ask ChatLot</div>'+
+        '<div class="cl-sub">Ask about any repo — read files, list commits, dig in.</div>'+
+      '</div>'+
+      '<div class="cl-arrow">›</div>';
+    // Insert after the account/header section (before the projects list)
+    var projectsList = document.getElementById('authCard');
+    if (projectsList && projectsList.parentNode) {
+      projectsList.parentNode.insertBefore(card, projectsList);
+    } else {
+      // Fallback: insert at the top of the home page if projects list isn't found
+      home.appendChild(card); 
+    }
+    function open(){
+      if(card.dataset.busy)return;
+      card.dataset.busy='1';
+      card.classList.add('is-loading');
+      var a=card.querySelector('.cl-arrow');if(a)a.style.display='none';
+      var sp=document.createElement('div');sp.className='cl-spinner';card.appendChild(sp);
+      setTimeout(function(){
+        (function(){
+          function go(){if(window.openChatLot){window.openChatLot();return true}return false}
+          if(go())return;
+          var s=document.createElement('script');
+          s.src='chatlot-ui.js?v='+Date.now();
+          s.onload=function(){if(!go()&&window.showToast)showToast('ChatLot failed to start','error')};
+          s.onerror=function(){if(window.showToast)showToast('chatlot-ui.js not found - add it to the project root','error')};
+          document.head.appendChild(s);
+        })();
+        card.classList.remove('is-loading');
+        delete card.dataset.busy;
+        var sp2=card.querySelector('.cl-spinner');if(sp2)sp2.remove();
+        var a2=card.querySelector('.cl-arrow');if(a2)a2.style.display='';
+      },350);
+    }
+    card.addEventListener('click',open);
+    card.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+  else init();
+})();
 
 function showModal(opts){
   return new Promise(function(resolve){
@@ -103,7 +165,7 @@ window.addEventListener('pagehide',function(){if(__saveTimer)__flushProjects()})
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&__saveTimer)__flushProjects()});
 async function dbSetAllNow(arr,uid){
   if(uid===undefined)uid=__uid();if(uid===null)return;
-      try{const db=await openDB();const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(arr,__key(uid));await new Promise(function(res){tx.oncomplete=res;tx.onerror=res;tx.onabort=res})}catch(e){console.warn(e)}
+      try{const db=await openDB();const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(arr,__key(uid));await new Promise(function(res){tx.oncomplete=res;tx.onerror=tx.onabort=function(){try{if(window.showToast&&!window.__stoWarn){window.__stoWarn=1;window.showToast('Storage may be full - your latest changes were not saved on this device.','error')}}catch(e){}res()}})}catch(e){console.warn(e)}
   try{if(window.cloudProj&&uid&&uid!=='local'&&arr&&arr.length){window.__cpLatest=arr;clearTimeout(window.__cpT);window.__cpT=setTimeout(function(){window.cloudProj.save(window.__cpLatest)},5000)}}catch(e){}
   try{if(window.cloudProj&&uid&&uid!=='local'&&arr&&arr.length){window.__cpLatest=arr;clearTimeout(window.__cpT);window.__cpT=setTimeout(function(){window.cloudProj.save(window.__cpLatest)},5000)}}catch(e){}
 }
@@ -131,7 +193,7 @@ window.__cloudSweep=__cloudSweep;
 async function __restoreFromCloud(){
   try{
     const cu=firebase.auth().currentUser;if(!cu||!window.cloudProj)return false;
-    const fk='mb_restored_'+cu.uid;
+    const fk='mb_restored2_'+cu.uid;
     const all=await dbGetAll();
     if(localStorage.getItem(fk)&&all.length){window.__cloudRestoreDone=true;return false}window.__cloudRestoreDone=false;
     window.__cloudLoadOK=false;
@@ -151,6 +213,7 @@ async function __restoreFromCloud(){
       }
       if(cp.logo&&!lp.logo){lp.logo=cp.logo;changed=true}
       if(cp.githubShas&&!lp.githubShas){lp.githubShas=cp.githubShas;changed=true}
+      if(cp.deploy&&!lp.deploy){lp.deploy=cp.deploy;changed=true}
       if(cp.githubRepo&&!lp.githubRepo){lp.githubRepo=cp.githubRepo;lp.githubBranch=cp.githubBranch;changed=true}
     }
     localStorage.setItem(fk,String(Date.now()));window.__cloudRestoreDone=true;
@@ -162,7 +225,21 @@ window.__restoreFromCloud=__restoreFromCloud;
 async function dbDeleteProject(id){try{localStorage.removeItem('mb_logo_'+id)}catch(e){}const all=await dbGetAll();await dbSetAll(all.filter(function(x){return x.id!==id}));(window.__delChk=window.__delChk||{})[id]=true;if(window.__cpLatest)window.__cpLatest=window.__cpLatest.filter(function(x){return x.id!==id});const t=__tombs();if(t.indexOf(id)<0){t.push(id);__setTombs(t)}__cloudSweep()}
 
 function serializeFiles(){return files.map(function(f){return{path:f.path,name:f.name,size:f.size,type:f.type,text:f.text,blob:f.blob,uri:f.uri,parentId:f.parentId}})}
-function deserializeFiles(arr){return arr.map(function(f){return{path:f.path,name:f.name,size:f.size,type:f.type,text:f.text,blob:f.blob,uri:f.uri,parentId:f.parentId}})}
+function deserializeFiles(arr){
+  var out=arr.map(function(f){return{path:f.path,name:f.name,size:f.size,type:f.type,text:f.text,blob:f.blob,uri:f.uri,parentId:f.parentId}});
+  // Files saved before a type was supported (e.g. .gradle) were stored with text=null, so they never reach the editor list or viewer. Re-read them as text from their saved blob.
+  var todo=out.filter(function(f){return f.text==null&&f.blob&&typeof f.blob.text==='function'&&textExt.has(ext(f.path))});
+  if(todo.length){
+    Promise.all(todo.map(function(f){return f.blob.text().then(function(t){f.text=t;f.size=t.length}).catch(function(){})})).then(function(){
+      if(out.some(function(f){return files&&files.indexOf(f)>-1})){
+        try{if(typeof window.__edReloadCurrent==='function')window.__edReloadCurrent([])}catch(e){}
+        try{render()}catch(e){}
+        try{populatePages()}catch(e){}
+      }
+    });
+  }
+  return out;
+}
 
 function timeAgo(ts){const s=Math.floor((Date.now()-ts)/1000);if(s<60)return 'just now';const m=Math.floor(s/60);if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+' hr ago';const d=Math.floor(h/24);return d+' day'+(d>1?'s':'')+' ago'}
 function timeAgoLong(ts){const s=Math.floor((Date.now()-ts)/1000);if(s<60)return 'just now';const m=Math.floor(s/60);if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+' hr ago';const d=Math.floor(h/24);if(d<30)return d+' day'+(d>1?'s':'')+' ago';return new Date(ts).toLocaleDateString()}
@@ -180,6 +257,83 @@ async function markGithubSource(repo,branch){
   p.source='github';p.githubRepo=repo;p.githubBranch=branch;p.lastImport=Date.now();p.githubShas=window.__ghShas||null;await dbSetAll(all);
 }
 window.markGithubSource=markGithubSource;
+/* Auto GitHub sync: every few seconds, pulls new and changed files from GitHub by itself */
+(function(){
+  var etags={},running=false;
+  function editorDirty(){var es=document.getElementById('editorStatus');return !!(es&&/\u2022\s*$/.test(es.textContent||''))}
+  async function remoteState(p){
+    var h={Accept:'application/vnd.github+json'};var t=getToken();if(t)h.Authorization='Bearer '+t;
+    var k=p.githubRepo+'@'+(p.githubBranch||'main');if(etags[k])h['If-None-Match']=etags[k];
+    var r=await fetch('https://api.github.com/repos/'+p.githubRepo+'/git/trees/'+encodeURIComponent(p.githubBranch||'main'),{headers:h,cache:'no-store'});
+    if(!r.ok)return {changed:false,k:k};
+    return {changed:true,k:k,etag:r.headers.get('ETag')||''};
+  }
+  async function localEdited(p,path){
+    var f=(p.files||[]).find(function(x){return x.path===path});if(!f)return false;
+    var b=null;if(f.text!=null)b=new TextEncoder().encode(f.text);else if(f.blob)b=new Uint8Array(await f.blob.arrayBuffer());
+    if(!b)return false;return (await gitBlobSha(b))!==p.githubShas[path];
+  }
+  async function syncOne(p){
+    if(currentProjectId===p.id&&editorDirty())return;
+    var st=await remoteState(p);if(!st.changed)return;
+    var res=await checkGithubUpdates(p);
+    var paths=res.changed.concat(res.added).filter(ghOkPath),removed=res.removed.filter(ghOkPath);
+    var todo=[],rmOk=[],skipped=0;
+    for(var a=0;a<paths.length;a++){if(await localEdited(p,paths[a]))skipped++;else todo.push(paths[a])}
+    for(var b2=0;b2<removed.length;b2++){if(!(await localEdited(p,removed[b2])))rmOk.push(removed[b2])}
+    if(!todo.length&&!rmOk.length){if(!skipped)etags[st.k]=st.etag;return}
+    var items=[];
+    for(var i=0;i<todo.length;i+=6){
+      var got=await Promise.all(todo.slice(i,i+6).map(async function(path){
+        var br=await ghFetch('https://api.github.com/repos/'+p.githubRepo+'/git/blobs/'+res.remote[path]);
+        if(!br.ok)throw new Error('download '+path+' '+br.status);
+        var j=await br.json();var bin=atob((j.content||'').replace(/\s/g,''));var u8=new Uint8Array(bin.length);
+        for(var k2=0;k2<bin.length;k2++)u8[k2]=bin.charCodeAt(k2);
+        var blob=new Blob([u8]);
+        return {path:path,name:base(path),size:u8.length,type:blob.type||'',blob:blob,text:textExt.has(ext(path))?new TextDecoder().decode(u8):null};
+      }));
+      items=items.concat(got);
+    }
+    if(currentProjectId===p.id&&editorDirty())return;
+    var all=await dbGetAll();var q=all.find(function(x){return x.id===p.id});if(!q)return;
+    var pf=deserializeFiles(q.files||[]);
+    items.forEach(function(it){
+      var old0=pf.find(function(f){return f.path===it.path});
+      var nf={path:it.path,name:it.name,size:it.size,type:it.type,blob:it.blob,text:it.text,uri:old0&&old0.uri,parentId:old0&&old0.parentId};
+      var ix=pf.findIndex(function(f){return f.path===it.path});if(ix>-1)pf[ix]=nf;else pf.push(nf);
+    });
+    pf=pf.filter(function(f){return rmOk.indexOf(f.path)===-1});
+    pf.sort(function(x,y){return x.path.localeCompare(y.path)});
+    q.files=pf.map(function(f){return{path:f.path,name:f.name,size:f.size,type:f.type,text:f.text,blob:f.blob,uri:f.uri,parentId:f.parentId}});
+    var shas=Object.assign({},q.githubShas);
+    items.forEach(function(it){shas[it.path]=res.remote[it.path]});
+    rmOk.forEach(function(r0){delete shas[r0]});
+    q.githubShas=shas;q.savedAt=Date.now();q.lastImport=Date.now();
+    q.history=q.history||[];q.history.unshift({ts:Date.now(),type:'import',note:'Auto-synced from GitHub ('+items.length+' updated, '+rmOk.length+' removed)'});
+    if(q.history.length>200)q.history.length=200;
+    await dbUpsertProject(q);
+    etags[st.k]=st.etag;
+    if(currentProjectId===q.id){files=deserializeFiles(q.files);try{render()}catch(e1){}}
+    try{await renderProjectCards()}catch(e2){}
+    showToast('GitHub: '+(q.name||p.githubRepo)+' updated ('+items.length+' file'+(items.length===1?'':'s')+')'+(skipped?' \u00b7 '+skipped+' kept (edited here)':''),'success');
+  }
+  async function tick(){
+    if(running||document.visibilityState==='hidden'||!navigator.onLine||!getToken())return;
+    running=true;
+    try{
+      var all=await dbGetAll();
+      var list=all.filter(function(p){return p.source==='github'&&p.githubRepo&&p.githubShas});
+      for(var n=0;n<list.length;n++){try{await syncOne(list[n])}catch(e){}}
+    }catch(e0){}
+    running=false;
+  }
+  window.__ghAutoSync=tick;
+  setInterval(tick,8000);
+  setTimeout(tick,3000);
+  document.addEventListener('visibilitychange',tick);
+  window.addEventListener('focus',tick);
+  window.addEventListener('online',tick);
+})();
 
 /* Logo cache: saves each project's logo in localStorage so it shows instantly (never empty) */
 window.mbLogo=(function(){
@@ -250,19 +404,20 @@ const __origSave=saveCurrentProject;window.saveCurrentProject=async function(){a
 
 function openDrawer(){const d=$('drawer'),b=$('drawerBackdrop');if(d)d.classList.add('open');if(b)b.classList.add('open')}
 function closeDrawer(){const d=$('drawer'),b=$('drawerBackdrop');if(d)d.classList.remove('open');if(b)b.classList.remove('open');setTimeout(function(){if(!d)return;d.scrollTop=0;d.querySelectorAll('*').forEach(function(x){if(x.scrollTop)x.scrollTop=0})},300)}
-if($('menuBtn'))$('menuBtn').onclick=openDrawer;
-if($('drawerClose'))$('drawerClose').onclick=closeDrawer;
+if($('menuBtn'))$('menuBtn').onclick=function(){if(window.innerWidth>=850){document.body.classList.remove('menu-closed');return}openDrawer()};
+(function(){var h=document.querySelector('.head-title');if(h){h.style.cursor='pointer';h.onclick=function(){location.href='/about.html'}}})();
+if($('drawerClose'))$('drawerClose').onclick=function(){if(window.innerWidth>=850){document.body.classList.add('menu-closed');return}closeDrawer()};
 if($('drawerBackdrop'))$('drawerBackdrop').onclick=closeDrawer;
 if($('drawerNewProject'))$('drawerNewProject').onclick=function(){closeDrawer();if($('folderInput'))$('folderInput').click()};
 if($('drawerImportZip'))$('drawerImportZip').onclick=function(){closeDrawer();if($('zipInput'))$('zipInput').click()};
 if($('drawerGithub'))$('drawerGithub').onclick=function(){closeDrawer();setTimeout(function(){showTab('github')},50)};
-if($('drawerClear'))$('drawerClear').onclick=function(){closeDrawer();if($('clearBtn'))$('clearBtn').click()};
+if($('drawerClear'))$('drawerClear').onclick=function(){closeDrawer();if(window.__clearProject)window.__clearProject()};
 
 var __projShown=6;
 async function renderProjectCards(){
   const pg=$('projectsPage');if(pg&&pg.hidden){dbGetAll();return}
   const all=await dbGetAll();const box=$('projectCards');if(!box)return;
-  if($('projectCount'))$('projectCount').textContent=all.length+' / '+PROJECT_LIMIT;
+  if(!all.length&&!window.__authKnown&&(parseInt(localStorage.getItem('mb_pcount')||'0',10)||0)>0)return; if(window.__authKnown){try{localStorage.setItem('mb_pcount',String(all.length))}catch(e){}} if($('projectCount'))$('projectCount').textContent=all.length+' / '+PROJECT_LIMIT;
   if(!all.length){box.innerHTML='<div class="pc-empty">No saved projects yet.<br>Import a folder or ZIP to create one.</div>';return}
   box.innerHTML=all.slice(0,__projShown).map(function(p){
     const active=(p.id===currentProjectId)?' active':'';
@@ -283,14 +438,14 @@ async function renderProjectCards(){
       '<button class="pc-btn dots" data-act="more" title="More"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>'+
       '</div></div>';
   }).join('');
-    if(all.length>__projShown){const mb=document.createElement('button');mb.className='btn secondary pc-more';mb.textContent='More';mb.onclick=function(){__projShown+=6;renderProjectCards()};box.appendChild(mb)}
+    box.classList.remove('mb-snap'); if(window.__authKnown){try{var __sn=box.innerHTML.replace(/<img [^>]*>/g,'');if(__sn.length<150000)localStorage.setItem('mb_pcards',__sn)}catch(e){}} if(all.length>__projShown){const mb=document.createElement('button');mb.className='btn secondary pc-more';mb.textContent='More';mb.onclick=function(){__projShown+=6;renderProjectCards()};box.appendChild(mb)}
   box.querySelectorAll('.project-card').forEach(function(card){
     const id=card.dataset.id;
     card.querySelectorAll('.pc-btn').forEach(function(btn){
       btn.onclick=function(e){
         e.stopPropagation();const act=btn.dataset.act;
         if(act==='preview')cardPreview(id);else if(act==='edit')cardEdit(id);
-        else if(act==='changes')cardChanges(id);else if(act==='delete')cardDelete(id,card.querySelector('.pc-name').textContent);else if(act==='more'){var ov=document.createElement('div');ov.style.cssText='position:fixed;left:0;right:0;top:44px;bottom:60px;z-index:10001;background:#0d0e12;display:flex;align-items:center;justify-content:center';ov.innerHTML='<div style="width:30px;height:30px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite"></div>';document.body.appendChild(ov);setTimeout(function(){window.openProjectDetail(id);setTimeout(function(){ov.remove()},350)},250)}
+        else if(act==='changes')cardChanges(id);else if(act==='delete')cardDelete(id,card.querySelector('.pc-name').textContent);else if(act==='more'){if(window.mbNavGo)window.mbNavGo(function(){window.openProjectDetail(id)});else window.openProjectDetail(id)}
       };
     });
     card.onclick=async function(e){
@@ -306,10 +461,15 @@ async function renderProjectCards(){
 }
 
 async function loadProjectIntoMemory(id){
+  var __s=document.getElementById('editorFileSelect');if(__s)__s.classList.add('ed-skel');
+  try{return await loadProjectIntoMemoryInner(id)}finally{if(__s)__s.classList.remove('ed-skel')}
+}
+async function loadProjectIntoMemoryInner(id){
   const all=await dbGetAll();const p=all.find(function(x){return x.id===id});if(!p)return null;
   currentProjectId=p.id;
   setCurrentProjectName(p.name);
   files=deserializeFiles(p.files);
+  for(const uf of files){if(uf.text==null&&uf.blob&&textExt.has(ext(uf.path))){try{uf.text=await uf.blob.text();uf.size=uf.text.length}catch(e){}}}
   try { localStorage.setItem('mb_active_project', p.id); } catch(e) {}
   return p;
 }
@@ -449,6 +609,7 @@ function showProjectsList(){
 function cleanIncoming(result){return result.filter(function(f){return f.path&&!f.path.split('/').some(function(p){return p==='.git'||p==='node_modules'})}).sort(function(a,b){return a.path.localeCompare(b.path)})}
 
 async function processIncoming(result,defaultName,presetName){
+  if(result.length===1&&/\.zip$/i.test(result[0].path||'')&&result[0].blob&&window.JSZip&&typeof loadZipBlob==='function'){try{const zr=await loadZipBlob(result[0].blob,defaultName);if(zr.result.length){defaultName=result[0].name.replace(/\.zip$/i,'');result=zr.result}}catch(ez){}}
   result=cleanIncoming(result);if(!result.length){showToast('No files found','error');return}
   const name=(presetName!=null)?presetName:await showPrompt('Name this project',defaultName||'My project',{message:'Give your project a name. If a project with this name exists, it will be updated.',icon:'+'});
   if(!name||!name.trim())return;
@@ -497,7 +658,7 @@ async function loadZipBlob(blob,fallbackName){
   const z=await JSZip.loadAsync(blob);
   let result=await Promise.all(Object.values(z.files).filter(function(x){return !x.dir}).map(async function(x){const b=await x.async('blob');return{path:x.name.replace(/^\/+/,''),name:base(x.name),size:b.size,type:b.type,blob:b,text:textExt.has(ext(x.name))?await b.text():null}}));
   const roots=Array.from(new Set(result.map(function(x){return x.path.split('/')[0]})));
-  if(roots.length===1&&result.every(function(x){return x.path.indexOf('/')!==-1})){result.forEach(function(x){x.path=x.path.slice(x.path.indexOf('/')+1)})}
+  result.forEach(function(x){x.path=x.path.replace(/\\/g,'/').replace(/^\.\//,'');x.name=x.path.split('/').pop()});
   return {result:result,name:fallbackName};
 }
 
@@ -608,7 +769,7 @@ async function showGithubLoggedIn(user){
   if($('ghLogin'))$('ghLogin').textContent='@'+user.login;await loadRepoList();
 }
 
-let ghRepos=[];var __repoShown=6;
+let ghRepos=[];var __repoShown=100000;
 async function loadRepoList(){
   const list=$('ghRepoList');if(!list)return;
   list.innerHTML='<div style="padding:16px;color:var(--muted);font-size:12px;text-align:center">Loading repos…</div>';
@@ -699,7 +860,7 @@ function render(){
   const setT=function(id,v){const el=$(id);if(el)el.textContent=v};
   const setD=function(id,v){const el=$(id);if(el)el.disabled=v};
   const name=currentProjectName();
-  setT('homeProjectName',name);setT('homeFileCount',files.length+' files');
+  setT('homeProjectName',name);setT('homeFileCount',files.length+' files');recentShow();
   setT('homeStatus',files.length?files.length+' files loaded. Open Projects to manage, Editor to modify.':'Go to Projects to import a website folder or ZIP.');
   setT('bundleProjectName',name);setT('bundleFileCount',files.length+' files');
   setT('bundleStatus',files.length?'Ready to export '+files.length+' files.':'Import a project first.');
@@ -709,10 +870,96 @@ function render(){
 
 var __liveMem={};
 function __liveShow(u){
+  window.__liveSettled=true;
   var a=$('homeLive');if(!a)return;
-  if(!u){a.hidden=true;return}
+  if(!u){a.hidden=true;recentShow();return}
   a.href=u;a.hidden=false;
   var t=$('homeLiveText');if(t)t.textContent=u.replace(/^https?:\/\//i,'').replace(/\/$/,'');
+  recentShow();
+}
+function __rcGet(){try{return JSON.parse(localStorage.getItem('mb_rc_snap')||'null')}catch(e){return null}}
+function __rcSave(o){try{var c=__rcGet()||{};if(o.id&&c.id!==o.id)c={};for(var k in o)c[k]=o[k];localStorage.setItem('mb_rc_snap',JSON.stringify(c))}catch(e){}}
+function __rcGhClear(b){[].forEach.call(b.querySelectorAll('.rc-gh,.rc-av'),function(x){x.remove()})}
+function __rcGh(b,repo){
+  var l=document.createElement('a');l.className='rc-url rc-gh';l.href='https://github.com/'+repo;l.target='_blank';l.rel='noopener';l.textContent='github.com/'+repo;b.appendChild(l);
+  var av=document.createElement('img'),gs=$('ghAvatar');av.className='rc-av';av.alt='';av.src=(gs&&gs.getAttribute('src'))||('https://github.com/'+String(repo).split('/')[0]+'.png?size=64');av.onerror=function(){av.remove()};b.appendChild(av);
+}
+function __rcRestore(b){
+  var c=__rcGet(),ak='';try{ak=localStorage.getItem('mb_active_project')||''}catch(e){}
+  if(!b||!c||!ak||c.id!==ak||!c.name)return;
+  var __ex=b.querySelector('.rc-name');if(__ex&&!b.querySelector('.rc-sk')&&__ex.textContent===c.name){var __g=b.querySelector('.rc-log');if(__g)__g.onclick=recentLogOpen;return}
+  b.textContent='';
+  var n=document.createElement('div');n.className='rc-name';n.textContent=c.name;b.appendChild(n);
+  var lb=document.createElement('div');lb.className='rc-label';lb.textContent='LINKS';b.appendChild(lb);
+  if(c.live){var l=document.createElement('a');l.className='rc-url';l.href=c.live;l.target='_blank';l.rel='noopener';l.textContent=c.live.replace(/^https?:\/\//i,'').replace(/\/$/,'');b.appendChild(l)}
+  var lg=document.createElement('button');lg.type='button';lg.className='rc-log';lg.setAttribute('aria-label','Log');
+  lg.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f7bf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
+  lg.onclick=recentLogOpen;b.appendChild(lg);
+  try{var __c=__rcGet();if(__c&&__c.id===currentProjectId&&__c.repo)__rcGh(b,__c.repo);__rcSave({id:currentProjectId,name:currentProjectName(),live:u})}catch(e){}
+  if(c.repo)__rcGh(b,c.repo);
+}
+try{__rcRestore($('recentBox2'))}catch(e){}
+setTimeout(function(){window.__liveSettled=true;try{recentShow()}catch(e){}var s=$('recentBox2');if(s&&s.querySelector('.rc-sk')&&!files.length)s.textContent=''},4000);
+try{(function(){var ak=localStorage.getItem('mb_active_project')||'';if(!ak)return;var a=JSON.parse(localStorage.getItem('mb_an_snap')||'null'),r=JSON.parse(localStorage.getItem('mb_rr_snap')||'null'),b3=$('recentBox3');if(!b3)return;if(a&&a.id===ak)b3.innerHTML=a.h;if(r&&r.id===ak){var b4=$('recentBox4');if(!b4){b4=document.createElement('div');b4.id='recentBox4';b4.className='rc-part';b3.parentNode.insertBefore(b4,b3.nextSibling)}b4.innerHTML=r.h;b4.hidden=false}try{recentId()}catch(e){}})()}catch(e){}
+function recentShow(){
+  var b=$('recentBox2');if(!b)return;
+  recentId();
+  try{if(window.mbRecentRows)window.mbRecentRows()}catch(e){}var tk=b.__tk=(b.__tk||0)+1;var __ol=document.querySelector('#recentBox .rc-log');if(__ol)__ol.remove();
+  if(!files.length){var __ak='';try{__ak=localStorage.getItem('mb_active_project')||''}catch(e){}if(__ak){if(!b.firstChild||b.querySelector('.rc-sk'))__rcRestore(b)}else b.textContent='';return}
+  b.textContent='';
+  if(!files.length)return;
+  var n=document.createElement('div');n.className='rc-name';n.textContent=currentProjectName();b.appendChild(n);
+  var lb=document.createElement('div');lb.className='rc-label';lb.textContent='LINKS';b.appendChild(lb);
+  function addLink(href,text){var l=document.createElement('a');l.className='rc-url';l.href=href;l.target='_blank';l.rel='noopener';l.textContent=text;b.appendChild(l)}
+  var a=$('homeLive'),u=(a&&!a.hidden&&a.href)?a.href:'';
+  if(!u&&!window.__liveSettled){try{var __k=__rcGet();if(__k&&__k.id===currentProjectId&&__k.live)u=__k.live}catch(e){}}
+  if(u)addLink(u,u.replace(/^https?:\/\//i,'').replace(/\/$/,''));
+  else if(!window.__liveSettled&&!(__rcGet()&&__rcGet().repo)){var __s=document.createElement('div');__s.className='rc-sk';__s.style.cssText='width:62%;height:13px';b.appendChild(__s)}
+  var lg=document.createElement('button');lg.type='button';lg.className='rc-log';lg.setAttribute('aria-label','Log');
+  lg.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f7bf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
+  lg.onclick=recentLogOpen;b.appendChild(lg);
+  try{var __c=__rcGet();if(__c&&__c.id===currentProjectId&&__c.repo)__rcGh(b,__c.repo);__rcSave({id:currentProjectId,name:currentProjectName(),live:u})}catch(e){}
+  (async function(){
+    try{
+      var rec=(await dbGetAll()).find(function(p){return p.id===currentProjectId});
+      if(rec&&rec.githubRepo&&b.__tk===tk){__rcGhClear(b);__rcSave({id:currentProjectId,repo:rec.githubRepo});addLink('https://github.com/'+rec.githubRepo,'github.com/'+rec.githubRepo);var av=document.createElement('img'),gs=$('ghAvatar');av.className='rc-av';av.alt='';av.src=(gs&&gs.getAttribute('src'))||('https://github.com/'+String(rec.githubRepo).split('/')[0]+'.png?size=64');av.onerror=function(){av.remove()};b.appendChild(av)}
+    }catch(e){}
+  })();
+}
+function recentId(){
+  var el=$('recentId');if(!el)return;
+  el.textContent='';
+  var id=currentProjectId||'';
+  if(!id&&!files.length){try{id=localStorage.getItem('mb_active_project')||''}catch(e){}}if(!id){el.hidden=true;return}
+  var t=document.createElement('span');t.textContent=id;
+  var c=document.createElement('button');c.type='button';c.className='rc-copy';c.setAttribute('aria-label','Copy project ID');
+  c.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f919b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
+  c.onclick=function(){
+    function done(){if(window.showToast)showToast('Project ID copied')}
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(id).then(done,function(){fb()});return}
+    }catch(e){}
+    fb();
+    function fb(){
+      var x=document.createElement('textarea');x.value=id;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();
+      try{document.execCommand('copy');done()}catch(e){}
+      x.remove();
+    }
+  };
+  el.appendChild(t);el.appendChild(c);el.hidden=false;
+}
+function recentLogOpen(){
+  var p=$('recentLogPage');
+  if(!p){
+    p=document.createElement('div');p.id='recentLogPage';
+    var h=document.createElement('div');h.className='rl-top';
+    var bk=document.createElement('button');bk.type='button';bk.className='rl-back';bk.textContent='‹ Back';bk.onclick=function(){p.hidden=true};
+    var t=document.createElement('b');t.textContent='Log';
+    h.appendChild(bk);h.appendChild(t);
+    var bd=document.createElement('div');bd.className='rl-body';bd.id='recentLogBody';
+    p.appendChild(h);p.appendChild(bd);document.body.appendChild(p);
+  }
+  p.hidden=false;
 }
 function __liveFromFiles(){
   try{
@@ -725,15 +972,16 @@ function __liveFromFiles(){
 }
 async function refreshHomeLive(){
   var id=currentProjectId;
-  if(!id){__liveShow('');return}
+  if(!id){var __ka='';try{__ka=localStorage.getItem('mb_active_project')||''}catch(e){}if(!__ka)__liveShow('');return}
   var u='';
   try{u=localStorage.getItem('mb_live_'+id)||''}catch(e){}
   if(!u){try{var o=JSON.parse(localStorage.getItem('mb_deploy_'+id)||'null');if(o&&o.url)u=/^https?:\/\//i.test(o.url)?o.url:'https://'+o.url}catch(e){}}
   if(!u)u=__liveFromFiles();
   var m=__liveMem[id];
   if(!u&&m&&m.u)u=m.u;
+  var __fc=false;if(!u){try{u=localStorage.getItem('mb_livecache_'+id)||''}catch(e){}if(u)__fc=true}
   __liveShow(u);
-  if(u||(m&&(m.busy||Date.now()-m.t<300000)))return;
+  if((u&&!__fc)||(m&&(m.busy||Date.now()-m.t<300000)))return;
   var rec=null;
   try{rec=(await dbGetAll()).find(function(p){return p.id===id})}catch(e){}
   var repo=rec&&rec.githubRepo;
@@ -742,7 +990,7 @@ async function refreshHomeLive(){
   var found='';
   try{
     var r=await ghFetch('https://api.github.com/repos/'+repo);
-    if(r.ok){var d=await r.json();var h=String(d.homepage||'').trim();if(h)found=/^https?:\/\//i.test(h)?h:'https://'+h}
+    if(r.ok){m.ok=true;var d=await r.json();var h=String(d.homepage||'').trim();if(h)found=/^https?:\/\//i.test(h)?h:'https://'+h}
     if(!found){
       var pr=await ghFetch('https://api.github.com/repos/'+repo+'/pages');
       if(pr.ok){var pg=await pr.json();found=pg.html_url||''}
@@ -763,7 +1011,8 @@ async function refreshHomeLive(){
     }
   }catch(e){}
   m.busy=false;m.u=found;m.t=Date.now();
-  if(found&&currentProjectId===id)__liveShow(found);
+  if(found){try{localStorage.setItem('mb_livecache_'+id,found)}catch(e){}if(currentProjectId===id)__liveShow(found)}
+  else if(__fc&&m.ok&&currentProjectId===id){try{localStorage.removeItem('mb_livecache_'+id)}catch(e){}__liveShow('')}
 }
 function populatePages(){
   try{refreshHomeLive()}catch(e){}
@@ -889,7 +1138,7 @@ async function renderBundleProjects(){
   var all=[];try{all=await dbGetAll()}catch(e){}
   all.sort(function(a,b){return (b.savedAt||0)-(a.savedAt||0)});
   card.innerHTML='<label class="eyebrow">PROJECTS</label><h2>Pick a project</h2><p class="note" style="margin:4px 0 12px">Tap a project to choose which files go into the TXT.</p>'+
-    (all.length?all.map(function(p){var n=(p.id===currentProjectId?files:(p.files||[])).length;return '<div class="file-row" data-bp="'+esc(p.id)+'" style="cursor:pointer"><div class="file-icon">'+esc((p.name||'?').slice(0,2).toUpperCase())+'</div><div class="file-meta"><div class="file-name">'+esc(p.name||'Untitled')+'</div><div class="file-path">'+n+' files'+(p.id===currentProjectId?' \u00b7 open now':'')+'</div></div><div class="file-size">Select</div></div>'}).join(''):'<p class="note">No saved projects yet. Import one in the Projects tab.</p>');
+    (all.length?all.map(function(p){var n=(p.id===currentProjectId?files:(p.files||[])).length;return '<div class="file-row" data-bp="'+esc(p.id)+'" style="cursor:pointer"><div class="file-meta"><div class="file-name">'+esc(p.name||'Untitled')+'</div><div class="file-path">'+n+' files'+(p.id===currentProjectId?' \u00b7 open now':'')+'</div></div><div class="file-size">Select</div></div>'}).join(''):'<p class="note">No saved projects yet. Import one in the Projects tab.</p>');
   card.querySelectorAll('[data-bp]').forEach(function(r){
   r.onclick=function(){
     var projId = r.getAttribute('data-bp');
@@ -984,6 +1233,8 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
 window.__updatesMode='github';
 let __updatesCurrentProject=null;
 
+/* Force clean dividers */var _s=document.createElement('style');_s.innerHTML='.updates-proj,.update-row{background:transparent!important;border:0!important;border-bottom:1px solid #303139!important;border-radius:0!important;padding:14px 0!important;margin:0!important;box-shadow:none!important}.updates-proj:last-child,.update-row:last-child{border-bottom:0!important}';document.head.appendChild(_s);
+
 function setUpdatesTab(mode){
   window.__updatesMode=mode;
   if($('updatesTabGithub'))$('updatesTabGithub').classList.toggle('active',mode==='github');
@@ -994,7 +1245,7 @@ function setUpdatesTab(mode){
   if($('updatesDetailView'))$('updatesDetailView').hidden=true;
   renderUpdatesList();
 }
-window.setUpdatesTab=setUpdatesTab;
+window.setUpdatesTab=setUpdatesTab;(function(){function paint(){var b=document.getElementById('mbLocalUpdatesBtn');if(!b){b=document.createElement('button');b.id='mbLocalUpdatesBtn';b.type='button';var pg=document.getElementById('updatesPage');if(pg){var head=pg.querySelector('h1')||pg.querySelector('h2')||pg.querySelector('.heading');if(head){head.style.position='relative';b.style.position='absolute';b.style.right='0';b.style.top='50%';b.style.transform='translateY(-50%)';head.appendChild(b);}else{pg.insertBefore(b,pg.firstChild)}}else{document.body.appendChild(b)}b.onclick=function(){window.setUpdatesTab((window.__updatesMode||'github')==='github'?'local':'github')}}var isLocal=(window.__updatesMode||'github')==='local';if(isLocal){b.classList.add('mb-back');b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'}else{b.classList.remove('mb-back');b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'}var pg=document.getElementById('updatesPage');b.style.display=(pg&&!pg.hidden)?'grid':'none'}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',paint);else paint();var orig=window.setUpdatesTab;window.setUpdatesTab=function(m){var r=orig(m);setTimeout(paint,0);return r};var pg=document.getElementById('updatesPage');if(pg){new MutationObserver(paint).observe(pg,{attributes:true,attributeFilter:['hidden']})}})();
 
 var __ghUpShown=6;
 async function renderUpdatesList(){
@@ -1003,7 +1254,7 @@ async function renderUpdatesList(){
     const g=all.filter(function(p){return p.source==='github'});if($('updatesGithubCount'))$('updatesGithubCount').textContent=g.length;
     const box=$('updatesGithubList');if(!box)return;
     if(!g.length){box.innerHTML='<div class="pc-empty">No GitHub projects yet.<br>Import one from the GitHub tab.</div>';return}
-    box.innerHTML=g.slice(0,__ghUpShown).map(function(p){
+    box.innerHTML=g.map(function(p){
       const edits=countDrafts(p);
       const badge=edits?'<span class="up-badge">'+edits+' draft'+(edits===1?'':'s')+'</span>':'<span class="up-badge clean">Clean</span>';
       return '<div class="updates-proj" data-id="'+esc(p.id)+'">'+
@@ -1011,7 +1262,7 @@ async function renderUpdatesList(){
         '<div class="up-info"><div class="up-name">'+esc(p.name)+'</div><div class="up-meta">'+esc(p.githubRepo||'')+' · '+esc(p.githubBranch||'main')+'</div></div>'+badge+'</div>';
     }).join('');
     box.querySelectorAll('.updates-proj').forEach(function(el){el.onclick=function(){openUpdatesDetail(el.dataset.id,'github')}});
-    if(g.length>__ghUpShown){const mb=document.createElement('button');mb.className='btn secondary pc-more';mb.textContent='More';mb.onclick=function(){__ghUpShown+=6;renderUpdatesList()};box.appendChild(mb)}
+    // More button removed
   }else{
     if($('updatesLocalCount'))$('updatesLocalCount').textContent=all.length;
     const box=$('updatesLocalList');if(!box)return;
@@ -1376,7 +1627,7 @@ if($('openPageBtn'))$('openPageBtn').onclick=function(){if($('pageSelect').value
 if($('pageSelect'))$('pageSelect').onchange=function(e){currentPagePath=e.target.value};
 if($('refreshBtn'))$('refreshBtn').onclick=function(){if(currentPagePath)openPage(currentPagePath)};
 if($('fullScreenBtn'))$('fullScreenBtn').onclick=function(){const f=$('frame');if(f.requestFullscreen)f.requestFullscreen();else if(f.webkitRequestFullscreen)f.webkitRequestFullscreen()};
-if($('clearBtn'))$('clearBtn').onclick=async function(){
+window.__clearProject=async function(){
   if(!files.length)return;
   const ok=await showConfirm('Clear the current project from memory? Saved projects stay under Projects tab.',{title:'Clear project',confirmText:'Clear',cancelText:'Cancel'});
   if(!ok)return;
@@ -1430,6 +1681,9 @@ window.__refreshProjects = async function() {
 render();renderProjectCards();
 // NEW: Automatically restore the last opened project
 async function restoreLastProject() {
+  try { return await restoreLastProjectInner(); } finally { window.__edLoading = false; }
+}
+async function restoreLastProjectInner() {
   try {
     const lastId = localStorage.getItem('mb_active_project');
     if (!lastId) return;
@@ -1451,6 +1705,8 @@ async function restoreLastProject() {
 // Change the startup sequence:
 render();
 renderProjectCards();
+try { var __n0 = JSON.parse(localStorage.getItem('mb_nav') || 'null'); if (__n0 && __n0.tab && ['home','projects','bundle','editor','backups','github','updates'].indexOf(__n0.tab) > -1) showTab(__n0.tab); } catch (e) {}
+(function(){var n=0;var iv=setInterval(async function(){n++;try{if(currentProjectId||!localStorage.getItem('mb_active_project')||n>20){clearInterval(iv);return}await restoreLastProjectInner();if(currentProjectId){clearInterval(iv);render();renderProjectCards();if(typeof window.__restoreEditor==='function')window.__restoreEditor()}}catch(e){}},700)})();
 restoreLastProject().then(() => {
   render(); renderProjectCards();
   if (typeof window.__restoreEditor === 'function') window.__restoreEditor();

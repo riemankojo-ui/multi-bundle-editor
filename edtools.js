@@ -1,3 +1,4 @@
+
 /* Multi Bundle - editor settings: a gear button right before Save with 3 switches (Limit lines, Line numbers, Keep screen on). */
 (function () {
   'use strict';
@@ -57,7 +58,7 @@
       if (!rows) return;
       var parts = [], i, r;
       for (i = 0; i < lines.length; i++) { parts.push(i + 1); for (r = 1; r < rows[i]; r++) parts.push(''); }
-      out = parts.join('\n') + '\n';
+      out = parts.join('\n') + '\n\n\n\n';
       cache = { v: v, k: key, out: out };
     }
     if (gutter.textContent !== out) gutter.textContent = out;
@@ -135,7 +136,7 @@
     row('ln', 'Line numbers', 'Show the numbers on the left') +
     row('awake', 'Keep screen on', 'Screen stays awake while you code') +
     row('autofix', 'Auto Fix Error', 'Show Fix Error in the error card More menu') +
-    row('autocreate', 'Auto Create Files', 'Let the app add workflow files to GitHub');
+    row('autocreate', 'Auto Create Files', 'Let the app add workflow files to GitHub') + row('side', 'Side preview', 'Preview slides in from the right and never restarts');
   document.body.appendChild(card);
 
   function paint() {
@@ -151,7 +152,7 @@
   function closeCard() { card.classList.remove('open'); }
   btn.addEventListener('click', function () {
     if (card.classList.contains('open')) return closeCard();
-    paint(); card.classList.add('open'); place();
+    S.side = !!(window.__mbSide && window.__mbSide.on()); paint(); card.classList.add('open'); place();
   });
   document.addEventListener('click', function (e) { if (!card.contains(e.target) && !btn.contains(e.target)) closeCard(); });
   window.addEventListener('resize', function () { closeCard(); moved = false; });
@@ -161,6 +162,7 @@
     var k = b.getAttribute('data-k'); S[k] = !S[k]; put('mb_ed_' + k, S[k]); paint();
     if (k === 'wrap') applyWrap();
     else if (k === 'ln') applyLn();
+    else if (k === 'side') { if (window.__mbSide) window.__mbSide.set(S.side); toast('Side preview ' + (S.side ? 'on' : 'off'), 'success'); }
     else if (k === 'autofix' || k === 'autocreate') { toast((k === 'autofix' ? 'Auto Fix Error ' : 'Auto Create Files ') + (S[k] ? 'on' : 'off'), 'success'); }
     else if (S.awake) {
       lock().then(function () { toast('Screen will stay on', 'success'); }).catch(function () {
@@ -202,6 +204,93 @@
   card.addEventListener('pointerup', endDrag);
   card.addEventListener('pointercancel', endDrag);
   card.addEventListener('click', function (e) { if (wasDrag) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  /* ---------- ChatLot guard card (long press the gear) ---------- */
+  var gst = document.createElement('style');
+  gst.textContent = '.gd-back{display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.5)}.gd-back.open{display:block}' +
+    '.gd-card{position:fixed;left:12px;right:12px;top:8%;bottom:8%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;background:#17181c;border:1px solid #2c2d34;border-radius:0;box-shadow:0 14px 34px rgba(0,0,0,.6);color:#e5e6ea;font-family:inherit}' +
+    '.gd-hd{padding:14px 16px 10px;border-bottom:1px solid #2c2d34;font-size:9px;font-weight:800;letter-spacing:1.2px;color:var(--red);text-transform:uppercase}' +
+    '.gd-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}' +
+    '.gd-row{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #22242b;border-radius:0;background:transparent;color:inherit;font-family:inherit;text-align:left;cursor:pointer}' +
+    '.gd-row:active{background:#20222a}.gd-txt{flex:1;min-width:0}.gd-txt b{display:block;font-size:14px}.gd-txt small{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4;overflow-wrap:anywhere}' +
+    '.gd-sw{position:relative;flex-shrink:0;width:38px;height:22px;border-radius:11px;background:#33353d;transition:background .15s}.gd-sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}' +
+    '.gd-row.on .gd-sw{background:var(--red)}.gd-row.on .gd-sw::after{transform:translateX(16px)}.gd-row.off{opacity:.45;pointer-events:none}' +
+    '.gd-ft{padding:12px 16px;border-top:1px solid #2c2d34}.gd-close{width:100%;padding:13px;border:0;border-radius:0;background:#ededed;color:#0a0a0a;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer}';
+  document.head.appendChild(gst);
+  var gBack = document.createElement('div'); gBack.className = 'gd-back';
+  gBack.innerHTML = '<div class="gd-card"><div class="gd-hd">ChatLot guard</div><div class="gd-body">' +
+    '<button type="button" class="gd-row" data-g="file"><span class="gd-txt"><b>Block ChatLot in this file</b><small class="gd-fn">No file open</small></span><i class="gd-sw"></i></button>' +
+    '<button type="button" class="gd-row" data-g="repo"><span class="gd-txt"><b>Block ChatLot in this repo</b><small class="gd-rn">No GitHub repo</small></span><i class="gd-sw"></i></button>' +
+    '<button type="button" class="gd-row" data-g="guard"><span class="gd-txt"><b>Auto guard secret</b><small class="gd-gs">When on, ChatLot cannot read your repos. GitHub opens for 1 minute only when you tap Publish. If you do not send in that minute, GitHub stays locked for 3 more minutes.</small></span><i class="gd-sw"></i></button>' +
+    '<button type="button" class="gd-row" data-g="attack"><span class="gd-txt"><b>Auto block attack</b><small class="gd-as">When on, 5 bad attempts in 10 minutes lock GitHub and ChatLot access for 15 minutes. The next lock within a day is 1 hour, then 24 hours.</small></span><i class="gd-sw"></i></button>' +
+    '</div><div class="gd-ft"><button type="button" class="gd-close">Close</button></div></div>';
+  document.body.appendChild(gBack);
+  var gRepo = '', gFile = '', gBl = { repos: [], files: [] }, gGd = { on: false, locked: false, lockSeconds: 0 }, gAt = { on: false, locked: false, lockSeconds: 0 };
+  function gCall(body) {
+    var cu = null; try { cu = firebase.auth().currentUser; } catch (e) {}
+    if (!cu) return Promise.reject(new Error('Sign in to Multi Bundle first'));
+    return cu.getIdToken().then(function (t) {
+      return fetch('/api/chatlot', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(Object.assign({ action: 'blocks' }, body)) });
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || ('Error ' + r.status)); return j; }); });
+  }
+  function gPaint() {
+    var fr = gBack.querySelector('[data-g="file"]'), rr = gBack.querySelector('[data-g="repo"]'), lr = gRepo.toLowerCase();
+    fr.querySelector('.gd-fn').textContent = gFile || 'No file open';
+    rr.querySelector('.gd-rn').textContent = gRepo || 'No GitHub repo. Publish this project to GitHub first.';
+    rr.classList.toggle('on', !!gRepo && gBl.repos.indexOf(lr) > -1);
+    fr.classList.toggle('on', !!gRepo && !!gFile && gBl.files.indexOf(lr + ':' + gFile.toLowerCase()) > -1);
+    rr.classList.toggle('off', !gRepo);
+    fr.classList.toggle('off', !gRepo || !gFile);
+    gBack.querySelector('[data-g="guard"]').classList.toggle('on', !!gGd.on);
+    gBack.querySelector('[data-g="attack"]').classList.toggle('on', !!gAt.on);
+    gBack.querySelector('.gd-as').textContent = gAt.locked ? ('Locked for ' + Math.ceil(gAt.lockSeconds / 60) + ' more minutes because of bad attempts.') : 'When on, 5 bad attempts in 10 minutes lock GitHub and ChatLot access for 15 minutes. The next lock within a day is 1 hour, then 24 hours.';
+  }
+  function gOpen() {
+    closeCard();
+    var s = document.getElementById('editorFileSelect'); gFile = s ? (s.value || '') : '';
+    gRepo = ''; gBl = { repos: [], files: [] };
+    gBack.classList.add('open'); gPaint();
+    Promise.resolve().then(function () { return typeof dbGetAll === 'function' ? dbGetAll() : []; }).then(function (all) {
+      var id = (typeof currentProjectId !== 'undefined') ? currentProjectId : '';
+      var p = (all || []).find(function (x) { return x.id === id; });
+      gRepo = (p && p.githubRepo) || ''; gPaint();
+    }).catch(function () {});
+    gCall({ op: 'get' }).then(function (j) { gBl = j.blocks || gBl; gPaint(); }).catch(function (e) { toast(e.message, 'error'); });
+    gCall({ action: 'guard', op: 'status' }).then(function (j) { gGd = j.guard || gGd; gPaint(); }).catch(function () {});
+    gCall({ action: 'attack', op: 'status' }).then(function (j) { gAt = j.attack || gAt; gPaint(); }).catch(function () {});
+  }
+  gBack.addEventListener('click', function (e) {
+    if (e.target === gBack || e.target.closest('.gd-close')) { gBack.classList.remove('open'); return; }
+    var b = e.target.closest('.gd-row'); if (!b) return;
+    if (b.getAttribute('data-g') === 'attack') {
+      var aon = !gAt.on;
+      gCall({ action: 'attack', op: aon ? 'on' : 'off' }).then(function (j) { gAt = j.attack || gAt; gPaint(); toast(aon ? 'Auto block attack on' : 'Auto block attack off', 'success'); }).catch(function (e4) { toast(e4.message, 'error'); });
+      return;
+    }
+    if (b.getAttribute('data-g') === 'guard') {
+      var gon = !gGd.on;
+      gCall({ action: 'guard', op: gon ? 'on' : 'off' }).then(function (j) { gGd = j.guard || gGd; gPaint(); toast(gon ? 'Auto guard secret on' : 'Auto guard secret off', 'success'); }).catch(function (e3) { toast(e3.message, 'error'); });
+      return;
+    }
+    if (!gRepo) return;
+    var isFile = b.getAttribute('data-g') === 'file', on = !b.classList.contains('on');
+    gCall({ op: on ? 'add' : 'remove', repo: gRepo, path: isFile ? gFile : '' }).then(function (j) { gBl = j.blocks || gBl; gPaint(); toast(on ? 'ChatLot blocked' : 'ChatLot allowed', 'success'); }).catch(function (e2) { toast(e2.message, 'error'); });
+  });
+  var lpT = 0, lpDone = false;
+  btn.addEventListener('pointerdown', function (e) { if (e.button > 0) return; lpDone = false; clearTimeout(lpT); lpT = setTimeout(function () { lpDone = true; gOpen(); }, 550); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { btn.addEventListener(n, function () { clearTimeout(lpT); }); });
+  btn.addEventListener('click', function (e) { if (lpDone) { e.stopImmediatePropagation(); e.preventDefault(); lpDone = false; } }, true);
+  btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  window.__mbGuard = function (op) { return gCall({ action: 'guard', op: op }).then(function (j) { return j.guard; }); };
+  window.__mbBlockSync = function (paths, on) {
+    return Promise.resolve().then(function () { return typeof dbGetAll === 'function' ? dbGetAll() : []; }).then(function (all) {
+      var id = (typeof currentProjectId !== 'undefined') ? currentProjectId : '';
+      var p = (all || []).find(function (x) { return x.id === id; });
+      var repo = (p && p.githubRepo) || '';
+      if (!repo) return;
+      return (paths || []).reduce(function (chain, path) { return chain.then(function () { return gCall({ op: on ? 'add' : 'remove', repo: repo, path: path }); }); }, Promise.resolve());
+    }).catch(function () {});
+  };
 
   var st = document.createElement('style'); st.id = 'edSettingsStyle';
   st.textContent = [

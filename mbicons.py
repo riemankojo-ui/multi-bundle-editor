@@ -1,3 +1,4 @@
+
 """Multi Bundle - builds the Android launcher icon and splash screen from logo.png.
 Usage: python3 mbicons.py <android res dir> <logo.png>
 Runs during the APK build. Nothing to ship as images, it all comes from logo.png."""
@@ -112,3 +113,4 @@ if os.path.isfile(sp):
     else:
         print('mbicons: splash style not found, left as is')
 print('mbicons: done')
+

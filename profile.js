@@ -1,3 +1,4 @@
+
 /* Multi Bundle - Edit profile (tap your profile -> Edit profile -> Save) */
 (function () {
   if (window.__profileEditLoaded) return;
@@ -158,3 +159,4 @@
     if (t.closest('#authBox .acc-row') || t.closest('#drawerAccount .drawer-acc')) openSheet();
   }, true);
 })();
+

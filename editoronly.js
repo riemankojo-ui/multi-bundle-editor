@@ -1,3 +1,4 @@
+
 /* MB Editor - editor-only app. Opens on the editor, no bottom tabs. */
 (function () {
   'use strict';
@@ -52,3 +53,4 @@
   document.addEventListener('DOMContentLoaded', function () { wrap(); addSwitch(); });
   window.addEventListener('load', function () { wrap(); addSwitch(); full(); });
 })();
+

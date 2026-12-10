@@ -1,3 +1,4 @@
+
 /* sync.js - sign in with Google, GitHub or email. Each account has its own private projects on this phone. */
 (function () {
   if (typeof firebase === 'undefined') return;
@@ -34,10 +35,12 @@
   }
   function nameOf(p) { return p.displayName || (p.email ? p.email.split('@')[0] : 'Signed in'); }
   function providerLabel(p) { return p.provider === 'google.com' ? 'Google' : p.provider === 'github.com' ? 'GitHub' : p.provider === 'password' ? 'Email' : ''; }
+  function cachePhoto(url) { if (window.__pc === url) return; window.__pc = url; try { fetch(url, { mode: 'cors' }).then(function (r) { return r.blob(); }).then(function (b) { return new Promise(function (res, rej) { var f = new FileReader(); f.onload = function () { res(f.result); }; f.onerror = rej; f.readAsDataURL(b); }); }).then(function (d) { if (d && d.length < 400000) localStorage.setItem('mb_photoc', JSON.stringify({ u: url, d: d })); }).catch(function () {}); } catch (e) {} }
+  function photoSrc(url) { if (!url || url.indexOf('data:') === 0) return url; try { var c = JSON.parse(localStorage.getItem('mb_photoc') || 'null'); if (c && c.u === url && c.d) return c.d; } catch (e) {} cachePhoto(url); return url; }
   function avatarHtml(p, size) {
     const letter = esc(nameOf(p).charAt(0).toUpperCase());
     return '<span class="acc-av" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px"><span>' + letter + '</span>' +
-      (p.photoURL ? '<img src="' + esc(p.photoURL) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
+      (p.photoURL ? '<img src="' + esc(photoSrc(p.photoURL)) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
   }
   function saveProfile(u) {
     try {
@@ -65,19 +68,19 @@
       '.drawer-section .drawer-acc{display:flex;align-items:center;gap:10px;background:#1c1d22;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:4px}',
       '.drawer-section .drawer-acc-out{flex:none;padding:7px 10px;font-size:11px;border-radius:8px;background:#2a1418;border:1px solid #5a2430;color:#ff8a8a;transition:transform .14s ease}',
       '.drawer-section .drawer-acc-out:active{transform:scale(.95)}',
-      '#loginGate .g-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px 18px;border-radius:12px;font-size:15px;font-weight:800;border:0;cursor:pointer;font-family:inherit;transition:transform .14s ease,opacity .14s ease}',
+      '#loginGate .g-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:15px 20px;border-radius:999px;font-size:15px;font-weight:800;border:0;cursor:pointer;font-family:inherit;transition:transform .14s ease,opacity .14s ease}',
       '#loginGate .g-btn:active{transform:scale(.97)}',
       '#loginGate .g-google{background:var(--red);color:#fff}',
       '#loginGate .g-github{background:#24292f;color:#fff;border:1px solid #3a3f45;margin-top:10px}',
       '#loginGate .g-main{background:#fff;color:#0d0e12}',
       '#loginGate .g-or{display:flex;align-items:center;gap:10px;color:#6f707a;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:18px 0 14px}',
       '#loginGate .g-or::before,#loginGate .g-or::after{content:"";flex:1;height:1px;background:#2a2b31}',
-      '#loginGate .g-input{width:100%;box-sizing:border-box;background:#15161a;color:#fff;border:1px solid #303139;border-radius:12px;padding:14px;font-size:15px;outline:0;font-family:inherit;margin-bottom:10px}',
-      '#loginGate .g-input:focus{border-color:var(--red)}',
+      '#loginGate .g-input{width:100%;box-sizing:border-box;background:#15161a;color:#fff;border:1px solid #303139;border-radius:999px;padding:14px 20px;font-size:15px;outline:0;font-family:inherit;margin-bottom:10px}',
       '#loginGate .g-input{background:#2d2f31;border-color:#5f6368}',
       '#loginGate .g-or{color:#9aa0a6}',
       '#loginGate .g-or::before,#loginGate .g-or::after{background:#5f6368}',
       '#loginGate .g-github{background:#2d2f31;border-color:#5f6368}',
+      '#loginGate .g-input:focus{border-color:var(--red)}',
       '#loginGate .g-links{display:flex;justify-content:space-between;gap:10px;margin-top:10px}',
       '#loginGate .g-link{background:none;border:0;color:#a2a3ad;font-size:12px;font-weight:700;cursor:pointer;padding:6px 2px;font-family:inherit}',
       '#loginGate .g-msg{min-height:18px;font-size:12.5px;line-height:1.5;margin-top:12px}'
@@ -91,9 +94,37 @@
     if (!box) return;
     if (!p) { box.innerHTML = '<p class="note">Not signed in.</p>'; return; }
     const prov = providerLabel(p);
-    box.innerHTML = '<div class="acc-row">' + avatarHtml(p, 40) +
+    box.innerHTML = '<div class="acc-row">' +
       '<div class="acc-txt"><b>' + esc(nameOf(p)) + '</b><small>' + esc(p.email) + '</small>' + (prov ? '<em class="acc-badge">' + prov + '</em>' : '') + '</div>' +
       '<button class="btn secondary acc-out" onclick="window.signOutGoogle()">Sign out</button></div>';
+  }
+  var mbIds = null, mbIdsUid = '', mbIdsDone = {};
+  (function () { if (document.getElementById('mbIdsStyle')) return; var s = document.createElement('style'); s.id = 'mbIdsStyle'; s.textContent = '.mb-ids{margin:0;display:flex;flex-direction:column;gap:4px;width:100%}.mb-id-row{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 12px;background:#1c1d22;border:1px solid var(--line);border-radius:10px}.mb-id-t{flex:1;min-width:0}.mb-id-t small{display:block;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#8f919b;margin-bottom:3px}.mb-id-t b{display:block;font-size:12.5px;font-weight:600;line-height:1.35;color:#e8e8ec;overflow-wrap:anywhere}.mb-ids button{flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.07);color:rgba(255,255,255,.78);border:0;border-radius:10px;padding:0;cursor:pointer;transition:background .15s,transform .12s}.mb-ids button:active{transform:scale(.92);background:rgba(255,255,255,.14)}.mb-ids button svg{display:block}'; document.head.appendChild(s); })();
+  function mbHost() { return /vercel\.app$|^multibundle\./.test(location.host) ? location.host : 'multibundle.vercel.app'; }
+  function mbCopyOld(text) { var t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); }
+  function mbCopy(text, label) {
+    function ok() { if (typeof toast === 'function') toast(label + ' copied'); }
+    try { navigator.clipboard.writeText(text).then(ok, function () { mbCopyOld(text); ok(); }); } catch (e) { mbCopyOld(text); ok(); }
+  }
+  function mbPaintIds() {
+    var box = document.getElementById('mbIds'); if (!box) return;
+    if (!mbIds) { box.innerHTML = ''; return; }
+    var url = 'https://' + mbHost() + '/' + mbIds.slug;
+    var CP = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    var OK = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    box.innerHTML = '<div class="mb-id-row"><div class="mb-id-t"><small>User ID</small><b>' + esc(mbIds.id) + '</b></div><button type="button" data-copy="id" aria-label="Copy User ID">' + CP + '</button></div>' +
+      '<div class="mb-id-row"><div class="mb-id-t"><small>User URL</small><b>' + esc(url.replace('https://', '')) + '</b></div><button type="button" data-copy="url" aria-label="Copy User URL">' + CP + '</button></div>';
+    box.onclick = function (e) { var b = e.target.closest('button[data-copy]'); if (!b) return; if (b.getAttribute('data-copy') === 'id') mbCopy(mbIds.id, 'User ID'); else mbCopy(url, 'User URL'); b.innerHTML = OK; setTimeout(function () { b.innerHTML = CP; }, 1200); };
+  }
+  function mbIdsLoad() {
+    var u = auth.currentUser; if (!u) return;
+    mbIdsUid = u.uid;
+    mbIdsDone[u.uid] = true;
+    u.getIdToken().then(function (t) {
+      return fetch('/api/chatlot', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ action: 'profile' }) });
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.profile) { var chg = !mbIds || mbIds.id !== j.profile.id || mbIds.slug !== j.profile.slug; mbIds = j.profile; mbIdsUid = u.uid; try { localStorage.setItem('mb_ids_' + u.uid, JSON.stringify(j.profile)); } catch (e) {} if (chg) mbPaintIds(); }
+    }).catch(function () { mbIdsDone[u.uid] = false; });
   }
   function renderDrawerAccount(p) {
     const box = $("drawerAccount");
@@ -101,7 +132,12 @@
     if (!p) { box.innerHTML = ''; return; }
     box.innerHTML = '<div class="drawer-acc">' + avatarHtml(p, 34) +
       '<div class="acc-txt"><b>' + esc(nameOf(p)) + '</b><small>' + esc(p.email) + '</small></div>' +
-      '<button class="drawer-acc-out" onclick="window.signOutGoogle()">Sign out</button></div>';
+      '<button class="drawer-acc-out" onclick="window.signOutGoogle()">Sign out</button></div>' +
+      '<div class="mb-ids" id="mbIds"></div>';
+    var uid0 = (auth.currentUser || {}).uid || rememberedUid || '';
+    if (!mbIds || mbIdsUid !== uid0) { mbIds = null; try { var c0 = JSON.parse(localStorage.getItem('mb_ids_' + uid0) || 'null'); if (c0 && c0.slug && c0.id) { mbIds = c0; mbIdsUid = uid0; } } catch (e) {} }
+    mbPaintIds();
+    if (auth.currentUser && !mbIdsDone[auth.currentUser.uid]) mbIdsLoad();
   }
   function updateGreeting(p) {
     const heroEyebrow = $('heroEyebrow');
@@ -109,7 +145,8 @@
     if (p) heroEyebrow.textContent = 'WELCOME BACK, ' + nameOf(p).split(' ')[0].toUpperCase();
     else heroEyebrow.textContent = 'YOUR LOCAL WORKSPACE';
   }
-  function showProfile(p) { renderAuthUi(p); renderDrawerAccount(p); updateGreeting(p); }
+  function headAvatar(p) { var h = document.getElementById('headAvatar'); if (!p) { if (h) h.remove(); return; } if (!h) { h = document.createElement('div'); h.id = 'headAvatar'; h.style.cssText = 'position:absolute;left:52px;top:6px;z-index:2'; var hd = document.querySelector('.app-head'); if (hd) hd.appendChild(h); } var k = (p.photoURL || '') + '|' + nameOf(p); if (h.dataset.k === k && h.firstChild) return; h.dataset.k = k; h.innerHTML = avatarHtml(p, 32); }
+  function showProfile(p) { renderAuthUi(p); renderDrawerAccount(p); updateGreeting(p); headAvatar(p); }
   window.__refreshProfile = function () { try { var u = auth.currentUser; if (u) { saveProfile(u); showProfile(profileOf(u)); } } catch (e) {} };
 
   function resetScreen() {
@@ -198,6 +235,7 @@
   function quiet(e) { return e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request'); }
 
   function showAuthLoader() {
+  if (!window.__authLdOK) return;
   try { localStorage.setItem('mb_loading', '1'); } catch (e) {}
   window.__ldNote = function (t) { var n = document.getElementById('authLoaderNote'); if (n) n.textContent = t || ''; };
   var ld = document.getElementById('authLoader');
@@ -402,15 +440,15 @@ auth.getRedirectResult().then(async function (res) {
   // Hide the loading spinner and show the form
 const gateLoading = document.getElementById('gateLoading');
 const gateContent = document.getElementById('gateContent');
-if (gateLoading) gateLoading.style.display = 'none';
+if (gateLoading) gateLoading.style.display = 'none'; try { var __kc = document.getElementById('mbKnownCss'); if (__kc) __kc.remove(); } catch (e) {}
 if (gateContent) gateContent.style.display = 'block';
 
 // NEW: Unhide the app now that we know the login state
 document.body.classList.remove('auth-loading'); document.documentElement.classList.add('auth-ready');
 
   const prof = profileOf(user);
-  saveProfile(user);
-  showProfile(prof);
+  if (user || !rememberedUid) saveProfile(user);
+  if (prof || signingOut || !previousUid) showProfile(prof);
 
     if (user) {
       try { localStorage.setItem('mb_uid', user.uid); } catch (e) {}
@@ -426,7 +464,7 @@ setBusy(false);
 if (previousUid && previousUid !== user.uid) resetScreen();
 } else {
       if (previousUid && !signingOut) {
-        window.__softSession = true; try { localStorage.removeItem('mb_restored_' + previousUid); } catch (e) {}
+        window.__softSession = true;
         try { localStorage.setItem('mb_lastout', new Date().toISOString()); } catch (e) {}
         if (loginGate) loginGate.style.display = "none";
         setBusy(false);
@@ -442,7 +480,7 @@ if (previousUid && previousUid !== user.uid) resetScreen();
       }
       window.__softSession = false;
       try { clearTimeout(window.__cpT); window.__cpLatest = null; } catch (e) {}
-      try { localStorage.removeItem('mb_uid'); localStorage.removeItem('mb_restored_' + previousUid); } catch (e) {}
+      try { localStorage.removeItem('mb_uid'); localStorage.removeItem('mb_restored2_' + previousUid); } catch (e) {}
       if (previousUid && !signingOut) { try { localStorage.setItem('mb_lastout', new Date().toISOString()); } catch (e) {} toast('Your session ended on its own. Please sign in again.', 'error'); }
       rememberedUid = '';
       if (loginGate) loginGate.style.display = "flex";
@@ -452,7 +490,7 @@ if (previousUid && previousUid !== user.uid) resetScreen();
       if (typeof window.__refreshProjects === "function") await window.__refreshProjects();
   if (user && typeof window.__cloudSweep === "function") window.__cloudSweep();
   if (user && typeof window.__restoreFromCloud === "function") {
-      if (!localStorage.getItem('mb_restored_' + user.uid) || localStorage.getItem('mb_loading') === '1') showAuthLoader();
+      window.__authLdOK = true; if (!localStorage.getItem('mb_restored2_' + user.uid)) { showAuthLoader(); setTimeout(hideAuthLoader, 5000); }
       window.__restoreSkip = false;
       var skipT = setTimeout(function () {
         var ld = document.getElementById('authLoader');
@@ -551,3 +589,4 @@ try { var __n = nativeGoogle(); if (__n) await __n.signOut(); } catch (e) {}
   const cp = cachedProfile();
   if (rememberedUid && cp) showProfile(cp);
 })();
+

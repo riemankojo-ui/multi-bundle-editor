@@ -1,3 +1,4 @@
+
 {
   "name": "MB Editor",
   "short_name": "MB Editor",
@@ -11,3 +12,4 @@
     { "src": "logo.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
+

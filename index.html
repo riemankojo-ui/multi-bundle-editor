@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#15161a"><script>try{var d=document.documentElement,L=localStorage;if(L.getItem('mb_ed_wrap')==='1'){d.classList.add('mb-wrap','mb-boot');setTimeout(function(){d.classList.remove('mb-boot')},4000);var s=document.createElement('style');s.textContent='html.mb-wrap #editorShell .editor-hl,html.mb-wrap #editorShell .editor-code #editorTextarea{white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:normal!important;overflow-x:hidden!important}html.mb-wrap #editorShell .editor-code #editorTextarea{scrollbar-width:none}html.mb-boot #editorShell .editor-pane{visibility:hidden}';document.head.appendChild(s)}if(L.getItem('mb_ed_ln')==='0')d.classList.add('mb-noln')}catch(e){}</script><title>Multi Bundle</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Multi Bundle"><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script><script src="/topbar.js"></script><script src="editoronly.js"></script>
 <script>
@@ -8,17 +9,16 @@
     }, 500);
   }
 </script>
+<style id="mbTbPre">html:not(.mbtb-ready) .editor-toolbar button{visibility:hidden!important}</style>
 </head>
-<body class="auth-loading editor-full">
+<body class="auth-loading editor-full"><script>try{if(localStorage.getItem('mb_uid')){document.body.classList.remove('auth-loading');var s=document.createElement('style');s.id='mbKnownCss';s.textContent='#loginGate{display:none!important}';document.head.appendChild(s)}}catch(e){}</script>
 <header class="app-head" style="position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;height:calc(44px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));padding:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) 10px 0;background:#15161a;border-bottom:1px solid #303139">
 
   <button id="menuBtn" class="head-btn" aria-label="Menu">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
   </button>
   <div class="head-title" style="flex:1;text-align:center">MB <span>EDITOR</span></div>
-  <button id="clearBtn" class="head-btn" title="Clear">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 10 9 10"/></svg>
-  </button>
+  <span class="head-btn" aria-hidden="true" style="visibility:hidden;pointer-events:none"></span>
 </header>
 
 <div id="drawerBackdrop" class="drawer-backdrop"></div>
@@ -107,7 +107,7 @@
   <h2>Your account</h2>
   <div id="authBox" style="margin-top:10px;"></div>
 </section>
- <section class="card hero"><label class="eyebrow" id="heroEyebrow">YOUR LOCAL WORKSPACE</label><h1>Build it. <span>Preview it.</span></h1><p>Keep your website files organized, create a TXT bundle, and preview static pages locally on your device.</p><div class="actions"><button id="homeProjectsBtn" class="btn primary">Open Projects</button><button id="homePreviewBtn" class="btn secondary">Open Preview</button></div></section>
+<section class="card hero"><label class="eyebrow" id="heroEyebrow">YOUR LOCAL WORKSPACE</label><h1>Build it. <span>Preview it.</span></h1><p>Keep your website files organized, create a TXT bundle, and preview static pages locally on your device.</p><div class="actions"><button id="homeProjectsBtn" class="btn primary">Open Projects</button><button id="homePreviewBtn" class="btn secondary">Open Preview</button></div></section>
  <section class="card"><label class="eyebrow">CURRENT PROJECT</label><div class="heading"><h2 id="homeProjectName">No project loaded</h2><span id="homeFileCount" class="pill">0 files</span></div><p id="homeStatus">Go to Projects to import a website folder or ZIP.</p><a id="homeLive" class="home-live" href="#" target="_blank" rel="noopener" hidden><div><small>LIVE ADDRESS</small><b id="homeLiveText"></b></div><i>&#8599;</i></a><div class="actions"><button id="homeBundleBtn" class="btn primary" disabled>Create TXT bundle</button><button id="homeOpenPreviewBtn" class="btn secondary" disabled>Preview website</button></div></section>
  <section class="card note-card"><b>Local workspace</b><p>Best for static HTML, CSS, JavaScript, and images. Server-side features like PHP and databases need a real server. Keep your original files safe.</p></section>
 </section>
@@ -116,13 +116,13 @@
   <div id="projectsListView">
     <section class="card">
       <label class="eyebrow">PROJECTS</label>
-      <h1>Your <span>Projects</span></h1>
-      <p>Import a website folder or ZIP. Your files are saved on this device.</p>
+      <p class="pj-add-t">Add something New</p>
       <div class="actions">
-        <label class="btn primary">New project<input id="folderInput" type="file" webkitdirectory directory multiple hidden></label>
-        <label class="btn secondary">Import ZIP<input id="zipInput" type="file" accept=".zip,application/zip" hidden></label>
+        <label class="btn primary" title="New project" aria-label="New project"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><input id="folderInput" type="file" webkitdirectory directory multiple hidden></label>
+        <label class="btn secondary" title="Import ZIP" aria-label="Import ZIP"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg><input id="zipInput" type="file" accept=".zip,application/zip" hidden></label>
+        <button id="projImportDrive" class="btn secondary" type="button" title="Google Drive" aria-label="Google Drive" onclick="window.showTab&&window.showTab('drive')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></button>
       </div>
-      <div class="status" id="status">Choose a folder or ZIP to start a new project. Max 10 projects.</div>
+      <div class="status" id="status">Choose a folder or ZIP to start a new project. Max 20 projects.</div>
     </section>
 
     <section class="card">
@@ -130,9 +130,17 @@
         <div><label class="eyebrow">SAVED PROJECTS</label><h2>All projects</h2></div>
         <span id="projectCount" class="pill">0</span>
       </div>
-      <div id="projectCards" class="project-cards"></div>
+      <div id="projectCards" class="project-cards">
+<style>.mbsk{background:#0f1013;border:1px solid #26272e;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;overflow:hidden;opacity:0;animation:mbskin .25s ease .35s forwards}@keyframes mbskin{to{opacity:1}}.mbsk-row{display:flex;align-items:center;gap:10px}.mbsk-col{flex:1;min-width:0}.mbsk i{display:block;position:relative;overflow:hidden;background:#1b1c22;border-radius:8px}.mbsk i::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);animation:mbsk 1.4s ease-in-out infinite}.mbsk:nth-child(2) i::after{animation-delay:.15s}.mbsk:nth-child(3) i::after{animation-delay:.3s}@keyframes mbsk{to{transform:translateX(100%)}}.mbsk-ic{width:38px;height:38px;border-radius:10px!important;flex-shrink:0}.mbsk-l1{height:12px;width:55%}.mbsk-l2{height:9px;width:35%;margin-top:8px}.mbsk-chip{height:18px;width:76px;border-radius:999px!important}.mbsk-b{flex:1;height:30px}.mbsk-b.s{flex:0 0 36px}</style>
+<div class="mbsk"><div class="mbsk-row"><i class="mbsk-ic"></i><div class="mbsk-col"><i class="mbsk-l1"></i><i class="mbsk-l2"></i></div></div><i class="mbsk-chip"></i><div class="mbsk-row"><i class="mbsk-b"></i><i class="mbsk-b"></i><i class="mbsk-b"></i><i class="mbsk-b s"></i></div></div>
+<div class="mbsk"><div class="mbsk-row"><i class="mbsk-ic"></i><div class="mbsk-col"><i class="mbsk-l1"></i><i class="mbsk-l2"></i></div></div><i class="mbsk-chip"></i><div class="mbsk-row"><i class="mbsk-b"></i><i class="mbsk-b"></i><i class="mbsk-b"></i><i class="mbsk-b s"></i></div></div>
+<div class="mbsk"><div class="mbsk-row"><i class="mbsk-ic"></i><div class="mbsk-col"><i class="mbsk-l1"></i><i class="mbsk-l2"></i></div></div><i class="mbsk-chip"></i><div class="mbsk-row"><i class="mbsk-b"></i><i class="mbsk-b"></i><i class="mbsk-b"></i><i class="mbsk-b s"></i></div></div>
+      </div>
     </section>
 
+<script>try{var __b=document.getElementById('projectCards'),__n=parseInt(localStorage.getItem('mb_pcount')||'0',10)||0;if(__b){__b.querySelectorAll('.mbsk').forEach(function(e){e.remove()});var __h='<div class="mbsk"><div class="mbsk-row"><i class="mbsk-ic"></i><div class="mbsk-col"><i class="mbsk-l1"></i><i class="mbsk-l2"></i></div></div><i class="mbsk-chip"></i><div class="mbsk-row"><i class="mbsk-b"></i><i class="mbsk-b"></i><i class="mbsk-b"></i><i class="mbsk-b s"></i></div></div>';__b.insertAdjacentHTML('beforeend',new Array(Math.min(__n,20)+1).join(__h));var __c=document.getElementById('projectCount');if(__c&&__n)__c.textContent=__n+' / 20'}}catch(e){}</script>
+<script>try{var __nv=JSON.parse(localStorage.getItem('mb_nav')||'null');if(__nv&&__nv.tab==='projects'&&localStorage.getItem('mb_uid')){var __hp=document.getElementById('homePage'),__pp=document.getElementById('projectsPage');if(__hp&&__pp){__hp.hidden=true;__pp.hidden=false}}}catch(e){}</script>
+<script src="skeleton.js"></script>
     <!-- NEW: GitHub Repos Section -->
     <section class="card" id="ghProjectsSection" hidden>
       <div class="heading">
@@ -169,12 +177,13 @@
 </section>
 
 <section id="githubPage" class="tab-page" hidden>
-  <section class="card">
-    <label class="eyebrow">GITHUB</label>
-    <h1>GitHub <span>Repos</span></h1>
-    <p>Sign in with GitHub to see all your repos, including private ones. No token needed.</p>
-    <button id="ghOauthBtn" class="btn primary" style="width:100%">Connect with GitHub</button>
-    <button id="ghImportBtn" class="btn secondary" style="width:100%;margin-top:10px" onclick="document.getElementById('githubPage').classList.toggle('gh-open')">Import</button>
+  <section class="card" style="background:transparent;border:0;border-radius:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:10px">
+    <label class="eyebrow" style="display:block;margin:0 0 4px">GITHUB</label>
+    <p style="margin:0 0 10px;font-size:12.5px;line-height:1.45;color:var(--muted)">Import your GitHub repos, private ones too. No token needed.</p>
+    <div style="display:flex;gap:8px">
+      <button id="ghOauthBtn" class="btn primary" style="flex:1;margin:0;padding:9px 12px;font-size:13px">Connect with GitHub</button>
+      <button id="ghImportBtn" class="btn secondary" style="flex:1;margin:0;padding:9px 12px;font-size:13px" onclick="document.getElementById('githubPage').classList.toggle('gh-open')">Import</button>
+    </div>
     <style>#githubPage:not([hidden]){display:flex;flex-direction:column}#githubPage:has(#githubLoggedIn:not([hidden])) #ghOauthBtn{display:none}#githubPage #githubLoggedOut{display:block}#githubPage > section:has(#githubLoggedOut),#githubPage > section:has(#ghPublicUrl){order:1}#ghProfileCard{order:2}#githubPage:not(:has(#githubLoggedIn:not([hidden]))) #ghProfileCard{display:none}#githubPage:not(.gh-open) > section:not(:has(#ghImportBtn)):not(#ghProfileCard){display:none}</style>
   </section>
   <section class="card" id="ghProfileCard">
@@ -323,7 +332,7 @@
       <div id="publishedFileList" class="filelist" style="max-height: 40vh; overflow-y: auto;"></div>
     </section>
 
-    <section class="card" style="position: sticky; bottom: 80px; z-index: 10; background: #15161a; border-color: #303139;">
+    <section class="card" style="position: sticky; bottom: 12px; z-index: 10; background: #15161a; border-color: #303139;">
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button id="pubDetailSaveBack" class="btn primary" style="flex:1;">Save Back</button>
         <button id="pubDetailPublishBack" class="btn secondary" style="flex:1;">Publish Back</button>
@@ -337,7 +346,7 @@
 <section id="bundlePage" class="tab-page" hidden>
  <section class="card hero"><label class="eyebrow">BUNDLE CENTER</label><h1>TXT <span>Bundle</span></h1><p>Combine the text-based files from your current project into one readable TXT backup file.</p></section>
  <section class="card"><div class="heading"><div><label class="eyebrow">READY TO EXPORT</label><h2 id="bundleProjectName">No project loaded</h2></div><span id="bundleFileCount" class="pill">0 files</span></div><p id="bundleStatus">Import a project first from the Projects tab.</p><button id="bundleBtn" class="btn primary" disabled>Export TXT bundle</button><p class="note">Text files are included. Images, fonts, and other binary assets are represented by a note and are not embedded in the TXT file.</p></section>
- <section class="card" id="apkCard" style="display:none;cursor:pointer;padding:14px 18px" onclick="openApkPage()"><style>#apkCard{-webkit-tap-highlight-color:transparent}#apkWf{color:#fff!important;text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:3px}#apkWf{transition:color .25s ease,text-decoration-color .25s ease}#apkCard:active{transform:none!important;opacity:1!important}#apkCard:active #apkWf{color:#f01424!important;text-decoration-color:#f01424!important}#apkWf{text-decoration:underline;text-decoration-color:#fff;text-underline-offset:3px}#apkCard:active .apkT{color:#f01424!important}</style><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div style="min-width:0"><div class="apkT" style="font:700 14px system-ui,sans-serif;color:#f01424">Build APK</div><div id="apkWf" style="font-size:12px;color:#8f919b;margin-top:3px;overflow-wrap:anywhere">GitHub workflow</div></div><span style="font-size:11px;font-weight:800;letter-spacing:2px;color:#8f919b">ANDROID</span></div></section>
+ <section class="card" id="apkCard" style="display:none;cursor:pointer;padding:14px 18px" onclick="openApkPage()"><style>#apkCard{-webkit-tap-highlight-color:transparent}#apkWf{color:#fff!important;text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:3px}#apkWf{transition:color .25s ease,text-decoration-color .25s ease}#apkCard:active{transform:none!important;opacity:1!important}#apkCard:active #apkWf,#apkCard.apkTapped #apkWf{color:#f01424!important;text-decoration-color:#f01424!important}#apkWf{text-decoration:underline;text-decoration-color:#fff;text-underline-offset:3px}#apkCard:active .apkT{color:#c9cbd3!important}</style><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div style="min-width:0"><div class="apkT" style="font:600 14px system-ui,sans-serif;color:#c9cbd3;display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg><span>Build APK</span></div><div id="apkWf" style="font-size:12px;color:#8f919b;margin-top:3px;overflow-wrap:anywhere">GitHub workflow</div></div><span style="font-size:11px;font-weight:800;letter-spacing:2px;color:#8f919b">ANDROID</span></div></section>
 </section>
 
 <section id="previewPage" class="tab-page" hidden>
@@ -365,7 +374,7 @@
   <div class="editor-shell fullscreen" id="editorShell">
     <div class="editor-toolbar">
       <div class="et-row et-file-row">
-       <select id="editorFileSelect" class="editor-file-select"></select>
+       <select id="editorFileSelect" class="editor-file-select"></select><span class="ed-shine" aria-hidden="true"><i></i></span><script>try{if(localStorage.getItem('mb_active_project'))document.getElementById('editorFileSelect').classList.add('ed-skel')}catch(e){}try{(function(){var s=document.getElementById('editorFileSelect'),h=s.nextElementSibling;function fit(){h.style.left=s.offsetLeft+'px';h.style.top=s.offsetTop+'px';h.style.width=s.offsetWidth+'px';h.style.height=s.offsetHeight+'px'}fit();if(window.ResizeObserver){var ro=new ResizeObserver(fit);ro.observe(s);ro.observe(s.parentNode)}window.addEventListener('resize',fit);window.addEventListener('load',fit)})()}catch(e){}</script>
         <button id="editorThemeBtn" class="editor-btn small" title="Editor colors" aria-label="Editor colors"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
         <div id="editorThemeCard" class="editor-theme-card">
           <button data-th="lb" class="eth-opt"><i style="background:#1c1d22"></i>Light Black</button>
@@ -376,6 +385,7 @@
           <button data-th="vw" class="eth-opt"><i style="background:#e4e4e1"></i>Mist White</button>
         </div>
       </div>
+
       <div class="et-row et-actions">
         <button id="editorNewBtn" class="editor-btn" title="New file">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -400,17 +410,28 @@
         </button>
       </div>
     </div>
-    <div class="editor-searchbar" id="editorSearchBar">
+    <script>(function(){var r=document.querySelector('.et-file-row'),tb=document.querySelector('.editor-toolbar');if(!r||!tb)return;var KEY='mb_et_icons',ids={projects:'editorProjectsBtn',tools:'editorToolsBtn',publish:'editorPublishBtn',files:'editorFilesBtn',settings:'editorSettingsBtn'},DEF={projects:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11C20 3 8 1 3 9"/><path d="M3 3v6h6"/><path d="M3 13C4 21 16 23 21 15"/><path d="M21 21v-6h-6"/></svg>',tools:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',publish:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>',files:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>',settings:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'},saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+function mk(k,small){var g=document.createElement('button');g.type='button';g.tabIndex=-1;g.setAttribute('aria-hidden','true');g.className='editor-btn et-ghost'+(small?' small':'');g.setAttribute('data-for',k);g.innerHTML=saved[k]||DEF[k];return g}
+var sel=document.getElementById('editorFileSelect'),th=document.getElementById('editorThemeBtn'),nw=document.getElementById('editorNewBtn'),sv=document.getElementById('editorSaveBtn');
+if(sel){var g1=mk('projects',1),g2=mk('tools',1);sel.insertAdjacentElement('afterend',g2);sel.insertAdjacentElement('afterend',g1)}
+if(th)th.insertAdjacentElement('afterend',mk('publish',1));
+if(nw)nw.insertAdjacentElement('afterend',mk('files'));
+if(sv)sv.insertAdjacentElement('afterend',mk('settings'));
+function save(){try{var o={},n=0;for(var k in ids){var e=document.getElementById(ids[k]);if(e){o[k]=e.innerHTML;n++}}if(n)localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function sweep(){var left=0;[].forEach.call(tb.querySelectorAll('.et-ghost'),function(p){if(document.getElementById(ids[p.getAttribute('data-for')]))p.remove();else left++});if(!left){mo.disconnect();save()}}
+var mo=new MutationObserver(sweep);mo.observe(tb,{childList:true,subtree:true});window.addEventListener('load',function(){setTimeout(sweep,300);setTimeout(save,1500)})})();</script>
+    <script src="moretb.js"></script>
+<div class="editor-searchbar" id="editorSearchBar">
       <textarea id="editorSearchInput" class="editor-search-input" rows="1" placeholder="Search"></textarea>
+      <button id="editorSearchPrev" class="editor-btn small" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       <span id="editorSearchCount" class="editor-search-count">0/0</span>
-      <button id="editorSearchPrev" class="editor-btn small">↑</button>
-      <button id="editorSearchNext" class="editor-btn small">↓</button>
-      <button id="editorSearchClose" class="editor-btn small">✕</button>
+      <button id="editorSearchNext" class="editor-btn small" title="Next" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button>
+      <button id="editorSearchClose" class="editor-btn small" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div style="flex-basis:100%;height:0"></div>
       <textarea id="editorReplaceInput" class="editor-search-input" rows="1" placeholder="Replace"></textarea>
-      <button id="editorCutBtn" class="editor-btn small" title="Cut the highlighted match">Cut</button>
-      <button id="editorReplaceOne" class="editor-btn small">Replace</button>
-      <button id="editorReplaceAll" class="editor-btn small">All</button>
+      <button id="editorCutBtn" class="editor-btn small" title="Cut the highlighted match" aria-label="Cut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg></button>
+      <button id="editorReplaceOne" class="editor-btn small" title="Replace" aria-label="Replace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg></button>
+      <button id="editorReplaceAll" class="editor-btn small" title="Replace all" aria-label="Replace all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M12 3l3 3-3 3M3 12h12M12 9l3 3-3 3M3 18h12M12 15l3 3-3 3M20 4v16"/></svg></button>
     </div>
     <div class="editor-body">
       <div class="editor-pane">
@@ -429,7 +450,7 @@
       <div class="editor-preview-bar">
         <span>PREVIEW</span><input id="editorPreviewUrl" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Search or type address" style="flex:1;min-width:0;margin:0 8px;height:30px;border-radius:15px;background:#0d0e12;border:1px solid #2a2c34;color:#c4c4cb;font-size:12px;padding:0 12px;outline:none">
         <div style="display:flex;gap:6px">
-          <button id="editorPreviewRefresh" class="editor-btn small">↻</button>
+          <button id="editorPreviewRefresh" class="editor-btn small" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" style="width:20px;height:20px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
           <button id="editorPreviewFull" class="editor-btn small" title="Full screen"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
           <button id="editorPreviewClose" class="editor-btn small">✕</button>
         </div>
@@ -510,8 +531,9 @@
   </div>
 </div>
 
+<script>try{if(window.__mbT){['home','projects','bundle','preview','editor','backups','github','updates','settings'].forEach(function(p){var e=document.getElementById(p+'Page');if(e)e.hidden=(p!==window.__mbT)});var __e=document.getElementById('mbEarly');if(__e)__e.remove();document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('.bottom span').forEach(function(x){x.classList.toggle('selected',x.dataset.tab===window.__mbT)})})}}catch(e){}</script>
 <nav class="bottom">
-  <span data-tab="home">
+  <span class="selected" data-tab="home">
     <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
     <small>Home</small>
   </span>
@@ -537,6 +559,7 @@
   </span>
 </nav>
 
+<script>try{if(window.__mbT){var __bs=document.querySelectorAll('.bottom span');for(var __i=0;__i<__bs.length;__i++)__bs[__i].classList.toggle('selected',__bs[__i].getAttribute('data-tab')===window.__mbT)}}catch(e){}</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
@@ -712,6 +735,7 @@
   function saveSig(u){try{localStorage.setItem('mb_cloudsig_'+u.uid,JSON.stringify(sig))}catch(e){}}
   window.cloudProj.save=async function(arr){
     var u=await who();if(!u||!arr)return;
+    if(window.__cloudRestoreDone===false)return;
     loadSig(u);
     if(window.__cpUid&&window.__cpUid!=='local'){var __em=(u.email||(u.providerData&&u.providerData[0]&&u.providerData[0].email)||'').toLowerCase();var __ck=__em?('e:'+__em):u.uid;if(window.__cpUid!==__ck)return}
     arr=arr.filter(function(x){return !(window.__delChk&&window.__delChk[x&&x.id])});
@@ -753,7 +777,7 @@
           part.push(o);size+=o.sz;
         }
         await commit();
-        for(var f of bf){
+        for(var f of bf){try{
           var bk=p.id+'|b|'+f.path,bs=f.blob.size+':'+(f.blob.type||'');
           if(sig[bk]===bs)continue;
           var b64=await toB64(f.blob),n=Math.max(1,Math.ceil(b64.length/CH));
@@ -764,11 +788,11 @@
             }
             await wb.commit();
           }
-          sig[bk]=bs;changed=true;
+          sig[bk]=bs;changed=true;}catch(be){console.warn('Blob backup failed',f&&f.path,be);if(!window.__blobWarn){window.__blobWarn=1;if(window.showToast)window.showToast('Some images could not be backed up to the cloud.','error')}}
         }
         var mk=p.id+'|meta',ms=(p.savedAt||0)+':'+(p.name||'')+':'+tf.length+':'+bf.length+':'+(p.logo||'')+':'+(p.githubShas?Object.keys(p.githubShas).length:0);
         if(sig[mk]!==ms||changed){
-          await db.doc(base).set({id:p.id,name:p.name||'',savedAt:p.savedAt||0,createdAt:p.createdAt||0,source:p.source||'',githubRepo:p.githubRepo||'',githubBranch:p.githubBranch||'',paths:tf.map(function(f){return f.path}),bpaths:bf.map(function(f){return f.path}),logo:p.logo||'',githubShas:p.githubShas||null});
+          await db.doc(base).set({id:p.id,name:p.name||'',savedAt:p.savedAt||0,createdAt:p.createdAt||0,source:p.source||'',githubRepo:p.githubRepo||'',githubBranch:p.githubBranch||'',paths:tf.map(function(f){return f.path}),bpaths:bf.map(function(f){return f.path}),logo:p.logo||'',githubShas:p.githubShas||null,deploy:p.deploy||null});
           sig[mk]=ms;
         }
         saveSig(u);
@@ -789,7 +813,7 @@
         var d=__docs[di];
         var m=d.data(),files=[];
         var snap=await d.ref.collection('files').get();
-        snap.forEach(function(x){var f=x.data();if(!m.paths||m.paths.indexOf(f.path)>=0)files.push({path:f.path,name:f.name,size:f.size,type:f.type,text:f.text})});
+        snap.forEach(function(x){var f=x.data();if(!m.paths||window.__cloudAllFiles||m.paths.indexOf(f.path)>=0)files.push({path:f.path,name:f.name,size:f.size,type:f.type,text:f.text})});
         for(var zi=files.length-1;zi>=0;zi--){var zf=files[zi];if(typeof zf.text==='string'&&zf.text.indexOf(ZP)===0){try{zf.text=await unGzText(zf.text.slice(ZP.length))}catch(e){files.splice(zi,1)}}}
         if(m.bpaths&&m.bpaths.length){
           var bs=await d.ref.collection('blobs').get(),g={};
@@ -803,7 +827,7 @@
         }
         out.push({id:m.id,name:m.name,savedAt:m.savedAt,createdAt:m.createdAt,source:m.source||undefined,githubRepo:m.githubRepo||undefined,githubBranch:m.githubBranch||undefined,files:files,history:[]});
       }
-      ;await Promise.all([0,1,2,3,4].map(async function(){while(__di<__docs.length){await __one(__di++);__dn++;try{window.__ldNote&&window.__ldNote('Loading projects '+__dn+'/'+__docs.length)}catch(e){}}}));
+      ;await Promise.all([0,1,2,3,4,5,6,7,8,9,10,11].map(async function(){while(__di<__docs.length){await __one(__di++);__dn++;try{window.__ldNote&&window.__ldNote('Loading projects '+__dn+'/'+__docs.length)}catch(e){}}}));
 var __ord={};__docs.forEach(function(d,i){__ord[d.data().id]=i});out.sort(function(a,b){return __ord[a.id]-__ord[b.id]});
 ps.docs.forEach(function(d,i){var m=d.data();if(out[i]){if(m.logo)out[i].logo=m.logo;if(m.githubShas)out[i].githubShas=m.githubShas}});
       ps.docs.forEach(function(d,i){if(out[i]&&d.data().deleted)out[i].deleted=true});window.__cloudLoadOK=true;
@@ -845,6 +869,7 @@ ps.docs.forEach(function(d,i){var m=d.data();if(out[i]){if(m.logo)out[i].logo=m.
 </script>
 <script>try{Object.defineProperty(navigator,'share',{value:undefined,configurable:true});Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true})}catch(e){}</script>
 <script src="sync.js"></script>
+<script src="cloudfix.js"></script>
 <script src="app.js"></script>
 <script src="errwatch.js"></script>
 <script src="editor.js"></script>
@@ -941,7 +966,7 @@ function logoList(){
   });
 }
 var curDir='', searchQ='';
-var IC_FOLDER='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#a2a3ad" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+var IC_FOLDER='<svg viewBox="0 0 24 24" width="22" height="22" fill="#c4c1ba" stroke="#c4c1ba" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 var IC_FILE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#a2a3ad" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg>';
 function ringGo(fn,ms){
   var ov=document.getElementById('mbRing');
@@ -1029,7 +1054,8 @@ bd.addEventListener('click',function(e){if(e.target===bd)close()});
 <script src="logocrop.js"></script>
 <script src="loadbar.js"></script>
 <script src="filesort.js"></script>
-<script src="projpage.js"></script><script src="ghbtn.js"></script>
+<script src="projpage.js"></script><script src="ghbtn.js"></script><script src="account.js"></script>
+<script src="privatefile.js"></script>
 <script>
 var __apkChk={};
 async function ghHasWorkflow(p){
@@ -1041,7 +1067,7 @@ async function ghHasWorkflow(p){
   var v=false;
   try{
     var r=await fetch('https://api.github.com/repos/'+p.githubRepo+'/contents/.github/workflows?ref='+encodeURIComponent(br),{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+t}});
-    if(r.ok){var d=await r.json();v=Array.isArray(d)&&d.some(function(x){return /apk[^\/]*\.ya?ml$/i.test(x.name||'')})}
+    if(r.ok){var a=await r.json();v=Array.isArray(a)&&a.some(function(x){return /\.ya?ml$/i.test(x.name||'')&&/apk/i.test(x.name||'')});}
   }catch(e){}
   __apkChk[key]={t:Date.now(),v:v};
   return v;
@@ -1112,28 +1138,74 @@ function wfLint(t){
   if(top.jobs===undefined)bad(0,'Missing top-level "jobs:"');
   return err;
 }
+function isApkWf(f){
+  var p=(f&&f.path)||'',n=p.split('/').pop();
+  if(!/\.ya?ml$/i.test(p))return false;
+  if(/apk/i.test(n))return true;
+  if(/aab|ios/i.test(n))return false;
+  var t=f.text;
+  return typeof t==='string'&&/runs-on\s*:/.test(t)&&/assemble(Debug|Release)|\.apk\b|build-apk|app-debug|app-release/i.test(t);
+}
 function wfShow(){
   var el=document.getElementById('apkWf'),c=document.getElementById('apkCard');
   if(!el)return;
-  var wf=files.filter(function(f){return /(^|\/)\.github\/workflows\/[^\/]*apk[^\/]*\.ya?ml$/i.test(f.path||'')});
+  var wf=files.filter(isApkWf);
   if(!wf.length)return;
   var anyBad=false;
   el.innerHTML=wf.map(function(f){
     var has=typeof f.text==='string',r=has?wfLint(f.text):null;
     if(r)anyBad=true;
-    var col=r?'#ff4d5a':(has?'#2fd27a':'#6c6e78');
+    var col=(r||window.__apkRunBad)?'#ff4d5a':(has?'#2fd27a':'#6c6e78');
     var h='<div style="display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:'+col+';flex:none"></span><span class="wfn" style="'+(r?'color:#ff8a93':'')+'">'+esc(f.path.split('/').pop())+'</span></div>';
     if(r)h+='<div style="color:#ff8a93;margin:3px 0 0 13px">Line '+r.line+': '+esc(r.msg)+'</div><div style="margin:2px 0 0 13px;padding:4px 8px;border-radius:8px;background:#2a0f13;color:#ffb3b9;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere">'+esc(r.text)+'</div>';
     return h;
   }).join('<div style="height:6px"></div>');
   if(c)c.style.borderColor='';
 }
+async function apkRunCheck(){
+  if(window.__apkRunBusy)return;
+  var t=window.getToken?window.getToken():'';
+  if(!t)return;
+  window.__apkRunBusy=true;
+  try{
+    var list=await dbGetAll();
+    var p=list.find(function(x){return x.id===currentProjectId});
+    if(!p||!p.githubRepo)return;
+    var bad=false;
+    try{
+      var r=await fetch('https://api.github.com/repos/'+p.githubRepo+'/actions/runs?status=completed&per_page=1',{cache:'no-cache',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+t}});
+      if(r.ok){var d=await r.json(),run=(d.workflow_runs||[])[0];bad=!!run&&/^(failure|timed_out|startup_failure)$/.test(run.conclusion||'')}
+    }catch(e){}
+    var ch=(window.__apkRunBad!==bad);window.__apkRunBad=bad;
+    if(ch)wfShow();
+  }finally{window.__apkRunBusy=false}
+}
+async function apkRunCheckOld(){
+  if(window.__apkRunBusy)return;
+  var t=window.getToken?window.getToken():'';
+  if(!t)return;
+  window.__apkRunBusy=true;
+  try{
+    var list=await dbGetAll();
+    var p=list.find(function(x){return x.id===currentProjectId});
+    if(!p||!p.githubRepo)return;
+https://api.github.com/repos/'+p.githubRepo+'/actions/workflows/'+encodeURIComponent(nm)+'/runs?per_page=1',{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearerwindow.__apkRunAt=Date.now();window.__apkRunPid=currentProjectId;
+    wfShow();
+  }finally{window.__apkRunBusy=false}
+}
+(function(){
+  function tick(){try{if(!document.hidden){var c=document.getElementById('apkCard');if(c&&c.style.display!=='none')apkRunCheck()}}catch(e){}}
+  setInterval(tick,4000);
+  document.addEventListener('visibilitychange',tick);
+  window.addEventListener('focus',tick);
+  window.addEventListener('online',tick);
+})();
 function updateApkCardLocal(){
   var c=document.getElementById('apkCard');if(!c)return;
   var ok=false;
-  try{ok=(typeof files!=='undefined')&&files.some(function(f){return /(^|\/)\.github\/workflows\/[^\/]*apk[^\/]*\.ya?ml$/i.test(f.path||'')})}catch(e){}
+  try{ok=(typeof files!=='undefined')&&files.some(isApkWf)}catch(e){}
   c.style.display=ok?'':'none';
-  try{wfShow()}catch(e){}
+  try{wfShow()}catch(e){}try{apkRunCheck()}catch(e){}
   try{window.__apkHref=null;apkPrep()}catch(e){}
 }
 (function(){
@@ -1165,9 +1237,24 @@ async function openStorePage(){
   if(!p){showToast('Open a project first.','error');return}
   if(!p.githubRepo){showToast('Publish this project to GitHub first (Publish tab).','error');return}
   try{sessionStorage.setItem('mb_apk_tk',t);localStorage.setItem('mb_apk_tk',t)}catch(e){}
-  window.__goingStore=true;location.href=(window.__storePlat==='apple'?'store-ios.html':'store-android.html')+'?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');
+  window.__goingStore=true;mbGo.href=(window.__storePlat==='apple'?'store-ios.html':'store-android.html')+'?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');
 }
 (function(){var b=document.getElementById('drawerStore');if(b)b.onclick=function(){var d=document.getElementById('drawer'),k=document.getElementById('drawerBackdrop');if(d)d.classList.remove('open');if(k)k.classList.remove('open');storeAsk()}})();
+window.mbOpenSub=function(u){
+  var o=document.getElementById('mbSub');if(o)o.remove();
+  var f=document.createElement('iframe');f.id='mbSub';f.src=u;
+  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100000;background:#0b0c0f';
+  document.body.appendChild(f);
+  var w=document.getElementById('wfOpen');if(w)w.remove();
+};
+window.mbCloseSubNow=function(){
+  var f=document.getElementById('mbSub');if(f)f.remove();
+  var s=document.getElementById('storeAsk');if(s)s.remove();
+  window.__goingWf=false;window.__goingStore=false;window.__apkChk={};
+  try{if(typeof updateApkCard==='function')updateApkCard()}catch(e){}
+};
+window.mbGo={set href(u){window.mbOpenSub(u)}};
+window.mbCloseSub=function(){if(window.__mbClosing)return;window.__mbClosing=true;var f=function(){window.__mbClosing=false;window.mbCloseSubNow()};if(window.mbNavGo)window.mbNavGo(f);else f()};
 async function openWorkflowPage(){
   window.__goingWf=false;
   var ov=document.createElement('div');ov.id='wfOpen';ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b0c0f;display:flex;align-items:center;justify-content:center;color:#8f919b;font-weight:700;font-family:system-ui,-apple-system,sans-serif';ov.textContent='Opening...';document.body.appendChild(ov);
@@ -1183,7 +1270,7 @@ async function openWorkflowPage2(){
   if(!p.githubRepo){showToast('Publish this project to GitHub first (Publish tab).','error');return}
   try{sessionStorage.setItem('mb_apk_tk',t);localStorage.setItem('mb_apk_tk',t)}catch(e){}
   window.__goingWf=true;
-  location.href='workflow.html?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');
+  mbGo.href='workflow.html?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');
 }
 (function(){var b=document.getElementById('drawerWorkflow');if(b)b.onclick=function(){var d=document.getElementById('drawer'),k=document.getElementById('drawerBackdrop');if(d)d.classList.remove('open');if(k)k.classList.remove('open');openWorkflowPage()}})();
 function storeAsk(){
@@ -1204,6 +1291,36 @@ function storeAsk(){
   o.querySelector('#saIos').onclick=function(){go('apple')};
   o.querySelector('#saX').onclick=function(){o.remove()};
 }
+function storeAsk(){
+  var old=document.getElementById('storeAsk');if(old)old.remove();
+  var o=document.createElement('div');o.id='storeAsk';
+  o.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;color:#fff;display:flex;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;overflow:auto';
+  var badge='flex:none;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;background:#1b1c22;border:1px solid #2c2d35;';
+  var row='display:flex;align-items:center;gap:16px;width:100%;padding:16px 12px;border:0;background:none;color:#fff;font-family:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;';
+  var part='margin:0 -12px;border-top:1px solid #1c1c1f;';
+  o.innerHTML=
+   '<style>#storeAsk .sa-row:active{background:#131315!important}</style>'+
+   '<div style="position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#0e0e10;border-bottom:1px solid #232326"><button id="saX" aria-label="Close" style="width:40px;height:40px;border-radius:12px;border:0;background:none;color:#fff;font-size:30px;line-height:1;cursor:pointer">&#8249;</button><b style="font-size:16px;letter-spacing:.3px">Publish Store</b></div>'+
+   '<div style="width:100%;max-width:560px;margin:0 auto;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 40px)">'+
+    '<div style="background:linear-gradient(180deg,#0b0b0c 0%,#0b0b0c 100%);border:1px solid #232326;border-radius:5px;padding:12px">'+
+     '<div style="padding-bottom:14px"><div style="font-size:19px;font-weight:800">Choose a store</div><div style="font-size:13px;line-height:1.55;color:#8f919b;margin-top:6px">Pick where you want to publish this app. Multi Bundle builds the store files on GitHub, then you download them and upload them to the store.</div></div>'+
+     '<div style="'+part+'"><button class="sa-row" id="saAnd" style="'+row+'"><span style="'+badge+'"><svg viewBox="0 0 24 24" width="30" height="30" fill="#fff"><path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8C2.67 8 2 8.67 2 9.5v7c0 .83.67 1.5 1.5 1.5S5 17.33 5 16.5v-7C5 8.67 4.33 8 3.5 8zm17 0c-.83 0-1.5.67-1.5 1.5v7c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-7c0-.83-.67-1.5-1.5-1.5zM15.53 2.16l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48C13.85 1.23 12.95 1 12 1c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31C6.97 3.26 6 5.01 6 7h12c0-1.99-.97-3.75-2.47-4.84z"/></svg></span><span style="flex:1;min-width:0"><b style="display:block;font-size:18px">Android</b><small style="display:block;color:#8f919b;font-size:13px;margin-top:3px">Google Play &middot; AAB file</small></span><span style="color:#8f919b;font-size:26px">&#8250;</span></button></div>'+
+     '<div style="'+part+'"><button class="sa-row" id="saIos" style="'+row+'"><span style="'+badge+'"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg></span><span style="flex:1;min-width:0"><b style="display:block;font-size:18px">iOS</b><small style="display:block;color:#8f919b;font-size:13px;margin-top:3px">App Store &middot; IPA file</small></span><span style="color:#8f919b;font-size:26px">&#8250;</span></button></div>'+
+     '<div style="'+part+'padding:14px 12px 0;font-size:12px;line-height:1.6;color:#8f919b">Android gives you app.aab, signing.keystore, assetlinks.json and readme.html for Google Play. iOS gives you an .ipa for the App Store and needs an Apple Developer account ($99/year). Your project must be published to GitHub first (Publish tab).</div>'+
+    '</div>'+
+   '</div>';
+  document.body.appendChild(o);
+  function go(p){
+    window.__storePlat=p;window.__goingStore=false;o.style.pointerEvents='none';
+    window.addEventListener('pageshow',function(){var x=document.getElementById('storeAsk');if(x)x.remove()});
+    var fin=function(){if(!window.__goingStore){o.style.pointerEvents='';o.remove()}};
+    var open=function(){openStorePage().then(fin,function(){fin()})};
+    if(window.mbNavGo)window.mbNavGo(open);else open();
+  }
+  o.querySelector('#saAnd').onclick=function(){go('android')};
+  o.querySelector('#saIos').onclick=function(){go('apple')};
+  o.querySelector('#saX').onclick=function(){o.remove()};
+}
 function storeAskOld(){
   var old=document.getElementById('storeAsk');if(old)old.remove();
   var o=document.createElement('div');o.id='storeAsk';
@@ -1218,7 +1335,7 @@ function storeAskOld(){
   o.onclick=function(e){if(e.target===o)o.remove()};
 }
 async function openApkPage(){
-  if(window.__apkHref&&window.__apkPid===currentProjectId){location.href=window.__apkHref;return}
+  if(window.__apkHref&&window.__apkPid===currentProjectId){var apkQuick=window.__apkHref;if(window.mbNavGo)window.mbNavGo(function(){mbGo.href=apkQuick});else mbGo.href=apkQuick;return}
   var t=window.getToken?window.getToken():'';
   if(!t){showToast('Connect GitHub first (GitHub tab).','error');return}
   var list=await dbGetAll();
@@ -1226,7 +1343,7 @@ async function openApkPage(){
   if(!p){showToast('Open a project first.','error');return}
   if(!p.githubRepo){showToast('Publish this project to GitHub first (Publish tab).','error');return}
   try{sessionStorage.setItem('mb_apk_tk',t);localStorage.setItem('mb_apk_tk',t);localStorage.setItem('mb_apk_tk',t)}catch(e){}
-  location.href='apkbuild.html?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');
+  var apkUrl='apkbuild.html?pid='+encodeURIComponent(p.id)+'&name='+encodeURIComponent(p.name||'App')+'&repo='+encodeURIComponent(p.githubRepo)+'&branch='+encodeURIComponent(p.githubBranch||'main');if(window.mbNavGo)window.mbNavGo(function(){mbGo.href=apkUrl});else mbGo.href=apkUrl;
 }
 </script>
 <!-- Service worker disabled for testing -->
@@ -1237,4 +1354,6 @@ async function openApkPage(){
     }); 
   }
 </script>
+<script src="moretb.js"></script>
+<script src="kbguard.js"></script>
 </body></html>

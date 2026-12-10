@@ -1,3 +1,4 @@
+
 (function () {
   var ta = document.getElementById('editorTextarea');
   if (!ta || !ta.parentNode) return;
