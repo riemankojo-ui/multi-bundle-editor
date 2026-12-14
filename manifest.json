@@ -1,8 +1,8 @@
 
 
 {
-  "name": "MB Editor",
-  "short_name": "MB Editor",
+  "name": "MB Coding",
+  "short_name": "MB Coding",
   "description": "Local website preview and code editor",
   "start_url": "/",
   "display": "standalone",

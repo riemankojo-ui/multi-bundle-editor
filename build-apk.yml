@@ -7,7 +7,7 @@ on:
       app_name:
         description: App name
         required: true
-        default: MB Editor
+        default: MB Coding
       app_id:
         description: Package ID
         required: true

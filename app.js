@@ -1,6 +1,6 @@
 
 
-const $=id=>document.getElementById(id);
+var $=id=>document.getElementById(id);
 
 document.addEventListener('click',function(e){
   const el=e.target.closest('[data-tab]');
@@ -732,7 +732,7 @@ async function githubLogout(){
   window.__ghOut=true;
   const ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;background:rgba(13,14,18,.92);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#a2a3ad;font-size:16px;font-weight:bold;font-family:system-ui,sans-serif';
-  ov.innerHTML='<div class="spinner" style="margin:0 auto 16px"></div>Signing out of GitHub...';
+  ov.innerHTML='';ov.style.display='none';
   document.body.appendChild(ov);
   try{
     await new Promise(function(r){setTimeout(r,700)});

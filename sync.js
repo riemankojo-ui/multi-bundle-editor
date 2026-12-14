@@ -557,7 +557,7 @@ if (previousUid && previousUid !== user.uid) resetScreen();
     if ($('githubLoggedOut')) $('githubLoggedOut').hidden = false;
     signingOut = true; const so = document.createElement('div'); 
 so.style.cssText = 'position:fixed;inset:0;background:#0d0e12;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#a2a3ad;font-size:16px;font-weight:800;font-family:system-ui,sans-serif'; 
-so.innerHTML = '<div style="width:34px;height:34px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite;margin-bottom:18px;"></div><div>Signing out...</div>'; document.body.appendChild(so);
+so.innerHTML = '<div style="width:34px;height:34px;border:3px solid #2a2c34;border-top-color:var(--red);border-radius:50%;animation:mb-spin .8s linear infinite;margin-bottom:18px;"></div><div>Signing out...</div>'; so.style.display = 'none'; document.body.appendChild(so);
     try {
       toast('Saving your projects\u2026');
 if (typeof __flushProjects === 'function') await __flushProjects();
