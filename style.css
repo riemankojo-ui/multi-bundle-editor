@@ -271,6 +271,9 @@ iframe{width:100%;height:100%;background:#0d0e12;border:0;display:block}
   animation:mb-spin .8s linear infinite;
 }
 @keyframes mb-spin{to{transform:rotate(360deg)}}
+[style*="mb-spin"],.spinner,.cl-spinner,.mbgh-spin i,.lc-load i,.pe-spin,.gx.run{display:none!important}
+div:has(>[style*="mb-spin"]:only-child){display:none!important}
+#authLoader,#gateLoading,#wfOpen{display:none!important}
 
 /* ========== Tab visibility ========== */
 .tab-page[hidden]{display:none!important}
@@ -886,9 +889,4 @@ body:not(.kb-open) #editorPage:not([hidden]) .editor-shell:not(.fullscreen){heig
 .app-head,#menuBtn,#drawer,#drawerBackdrop{display:none!important}
 body{padding-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))!important}
 body.editor-full #editorPage #editorShell.fullscreen{padding-top:0}
-:root{--mbTop:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))}
-body.editor-full #editorPage #editorShell.fullscreen .editor-toolbar{padding-top:calc(6px + var(--mbTop))!important;background:#15161a!important}
-html body #mbFileSheet .mbf-bar{background:#15161a!important;padding-top:calc(10px + var(--mbTop))!important}
-html body #mbFileSheet .mbf-search-wrap{background:#15161a!important}
-html body #mbFileSheet .mbf-search-wrap.open{box-sizing:border-box!important;height:calc(46px + var(--mbTop))!important;min-height:calc(46px + var(--mbTop))!important;padding:var(--mbTop) 8px 0!important}
 

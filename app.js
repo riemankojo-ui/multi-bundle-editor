@@ -1212,7 +1212,6 @@ function showTab(name){window.scrollTo(0,0);try{document.documentElement.scrollT
   if(name==='services'){location.href='services.html';return}
   if(name==='preview'&&$('editorPreviewBtn')){showTab('editor');setTimeout(function(){var pb=$('editorPreviewBtn');if(pb)pb.click()},60);return}
   if(name!=='editor'&&document.body.classList.contains('editor-full')&&$('editorFullBtn'))$('editorFullBtn').click();
-  if(name==='editor'&&!document.body.classList.contains('editor-full')&&$('editorFullBtn'))$('editorFullBtn').click();
   ['home','projects','bundle','preview','editor','backups','github','updates'].forEach(function(p){
     const el=$(p+'Page');if(el)el.hidden=(p!==name);
   });
